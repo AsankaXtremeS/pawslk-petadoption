@@ -1,4 +1,4 @@
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaPaw as PawPrint,
@@ -15,6 +15,7 @@ import ProfileListingCard from '@/components/profile/ProfileListingCard';
 import PhoneSettings from '@/components/profile/PhoneSettings';
 import LanguageSettings from '@/components/profile/LanguageSettings';
 import PasswordSettings from '@/components/profile/PasswordSettings';
+import EmailSettings from '@/components/profile/EmailSettings';
 import DangerZone from '@/components/profile/DangerZone';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { NOINDEX_META } from '@/lib/seo';
@@ -23,6 +24,7 @@ export default function Profile() {
   usePageMeta(NOINDEX_META['/profile']);
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, clearUser } = useUser();
   const { data: userAnimals, isLoading: animalsLoading } = useUserAnimals(user?.id);
   const deleteAnimal = useDeleteAnimal();
@@ -109,6 +111,7 @@ export default function Profile() {
           <PhoneSettings user={user} />
           <LanguageSettings user={user} />
           <PasswordSettings />
+          <EmailSettings autoOpen={searchParams.get('addEmail') === '1'} />
 
           {/* My Listings */}
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-card border rounded-2xl overflow-hidden">

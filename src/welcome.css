@@ -213,6 +213,16 @@
   overflow: hidden;
 }
 .rf-step-content { display: flex; flex-direction: column; gap: 1.25rem; }
+/* Opt-in: centred when it fits, scrollable when it doesn't (e.g. the
+   login page with the forgot-password panel open on a small phone) */
+.rf-content.rf-scrollable {
+  justify-content: flex-start; overflow-y: auto; overflow-x: hidden;
+  /* Still scrolls (wheel / touch / keyboard), but without the grey scrollbar */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rf-content.rf-scrollable::-webkit-scrollbar { display: none; }
+.rf-content.rf-scrollable > .rf-step-content { margin: auto 0; }
 
 /* Step Header */
 .rf-step-header { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }

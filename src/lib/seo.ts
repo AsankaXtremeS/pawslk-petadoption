@@ -126,6 +126,7 @@ const noindexPage = (path: string, title: string): PageMeta => ({
 export const NOINDEX_META: Record<string, PageMeta> = {
   '/login': noindexPage('/login', 'Log In'),
   '/register': noindexPage('/register', 'Sign Up'),
+  '/reset-password': noindexPage('/reset-password', 'Reset Password'),
   '/report': noindexPage('/report', 'Report a Stray or Lost Pet'),
   '/profile': noindexPage('/profile', 'My Profile'),
   '/notifications': noindexPage('/notifications', 'Notifications'),

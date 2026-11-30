@@ -53,6 +53,8 @@ Stores registered users.
 - `country_code` (TEXT): Default `+94`.
 - `language` (TEXT): `en`, `si`, or `ta`.
 - `user_token` (UUID): **Crucial Secret.** This token is automatically generated upon insertion. It is never exposed publicly and is used as a password stand-in for authorization.
+- `email` (TEXT, nullable, private): Verified recovery email, used only for "Forgot password?". Not readable by `anon`/`authenticated`.
+- `auth_user_id` (UUID, nullable, private): Linked Supabase Auth identity (email recovery only — login itself does not use Supabase Auth).
 
 #### `animals` Table
 Stores stray animal reports and adoption postings.

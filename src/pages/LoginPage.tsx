@@ -2,14 +2,17 @@ import { useState } from 'react';
 import '../welcome.css';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaPaw as PawPrint, FaArrowLeft as ArrowLeft, FaArrowRight as ArrowRight, FaPhone as Phone, FaLock as Lock, FaEye as Eye, FaEyeSlash as EyeSlash, FaWhatsapp as Whatsapp } from 'react-icons/fa';
+import { FaPaw as PawPrint, FaArrowLeft as ArrowLeft, FaArrowRight as ArrowRight, FaPhone as Phone, FaLock as Lock, FaEye as Eye, FaEyeSlash as EyeSlash } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { safeRedirect } from '@/lib/utils';
-import { CONTACT, COUNTRY_CODES } from '@/lib/constants';
+import { COUNTRY_CODES } from '@/lib/constants';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { NOINDEX_META } from '@/lib/seo';
+import ForgotPasswordPanel from '@/components/auth/ForgotPasswordPanel';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import { errorKey } from '@/utils/errors';
 
 export default function LoginPage() {
   usePageMeta(NOINDEX_META['/login']);
@@ -24,9 +27,22 @@ export default function LoginPage() {
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotInfo, setShowForgotInfo] = useState(false);
+  // /login?forgot=1 (e.g. from an expired reset link) opens the reset panel directly
+  const [showForgotInfo, setShowForgotInfo] = useState(searchParams.get('forgot') === '1');
+  // Translation key of the current error (translated at render, so it follows language changes)
   const [error, setError] = useState('');
+  // Which input the error belongs to (red border + message placement)
+  const [errorField, setErrorField] = useState<'mobile' | 'password' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const showError = (message: string, field: 'mobile' | 'password' | null) => {
+    setError(message);
+    setErrorField(field);
+  };
+  const clearError = () => {
+    if (error) setError('');
+    if (errorField) setErrorField(null);
+  };
 
   // If already logged in, redirect immediately
   if (isRegistered) {
@@ -43,30 +59,31 @@ export default function LoginPage() {
     }
     
     if (!clean) {
-      setError(t('auth.errors.mobileRequired'));
+      showError('auth.errors.mobileRequired', 'mobile');
       return;
     }
     if (!/^[0-9]{9}$/.test(clean)) {
-      setError(t('auth.errors.mobileInvalid'));
+      showError('auth.errors.mobileInvalid', 'mobile');
       return;
     }
     if (!password) {
-      setError(t('auth.errors.passwordRequired'));
+      showError('auth.errors.passwordRequired', 'password');
       return;
     }
 
     setIsSubmitting(true);
-    setError('');
+    showError('', null);
 
     const fullMobile = countryCode.replace('+', '') + clean;
     try {
       await loginByMobile(fullMobile, password);
-      toast.success('Welcome back! 🐾');
+      toast.success(t('auth.welcomeToast'));
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      const msg = (err as Error).message || t('auth.errors.loginFailed');
-      setError(msg);
-      toast.error(msg);
+      // Server messages are English; show them in the selected language
+      const key = errorKey(err) ?? 'auth.errors.loginFailed';
+      showError(key, key === 'errors.invalidPassword' ? 'password' : key === 'errors.noAccount' ? 'mobile' : null);
+      toast.error(t(key));
     } finally {
       setIsSubmitting(false);
     }
@@ -92,11 +109,11 @@ export default function LoginPage() {
           <span>PawConnect</span>
         </div>
 
-        <div style={{ width: 40 }} />
+        <LanguageSwitcher />
       </div>
 
       {/* Content */}
-      <div className="rf-content">
+      <div className="rf-content rf-scrollable">
         <motion.div
           className="rf-step-content"
           initial={{ opacity: 0, y: 20 }}
@@ -117,12 +134,12 @@ export default function LoginPage() {
             {/* Mobile Input */}
             <div className="rf-field">
               <label className="rf-label" htmlFor="login-mobile">{t('auth.mobile')}</label>
-              <div className={`rf-input-wrapper rf-mobile-input ${error ? 'error' : ''}`}>
+              <div className={`rf-input-wrapper rf-mobile-input ${errorField === 'mobile' ? 'error' : ''}`}>
                 <select
                   className="rf-country-code"
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  aria-label="Country code"
+                  aria-label={t('auth.countryCode')}
                 >
                   {COUNTRY_CODES.map(cc => (
                     <option key={cc.code} value={cc.code}>
@@ -140,7 +157,7 @@ export default function LoginPage() {
                   onChange={(e) => {
                     const val = e.target.value.replace(/[^0-9\s]/g, '');
                     setMobile(val);
-                    if (error) setError('');
+                    clearError();
                   }}
                   autoComplete="tel"
                   onKeyDown={(e) => {
@@ -148,13 +165,13 @@ export default function LoginPage() {
                   }}
                 />
               </div>
-                  {error && (
+              {error && errorField !== 'password' && (
                 <motion.p
                   className="rf-error"
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  {error}
+                  {t(error)}
                 </motion.p>
               )}
             </div>
@@ -162,7 +179,7 @@ export default function LoginPage() {
             {/* Password Input */}
             <div className="rf-field">
               <label className="rf-label" htmlFor="login-password">{t('auth.password')}</label>
-              <div className={`rf-input-wrapper ${error === t('auth.errors.passwordRequired') || error === 'Invalid password' ? 'error' : ''}`} style={{ display: 'flex', alignItems: 'center' }}>
+              <div className={`rf-input-wrapper ${errorField === 'password' ? 'error' : ''}`} style={{ display: 'flex', alignItems: 'center' }}>
                 <div style={{ paddingLeft: '1rem', color: 'hsl(var(--muted-foreground))' }}>
                   <Lock className="w-4 h-4" />
                 </div>
@@ -174,7 +191,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    if (error) setError('');
+                    clearError();
                   }}
                   autoComplete="current-password"
                   onKeyDown={(e) => {
@@ -186,12 +203,21 @@ export default function LoginPage() {
                   type="button"
                   className="rf-toggle-password"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label="Toggle password visibility"
+                  aria-label={t('auth.togglePassword')}
                   style={{ padding: '0 1rem', color: 'hsl(var(--muted-foreground))', display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
                 >
                   {showPassword ? <EyeSlash className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {error && errorField === 'password' && (
+                <motion.p
+                  className="rf-error"
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {t(error)}
+                </motion.p>
+              )}
             </div>
 
             {/* Forgot Password Link & Section */}
@@ -221,55 +247,9 @@ export default function LoginPage() {
                   transition={{ duration: 0.2 }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div
-                    style={{
-                      padding: '1rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: 'hsl(var(--muted) / 0.5)',
-                      border: '1px solid hsl(var(--border))',
-                      fontSize: '0.825rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.75rem',
-                      alignItems: 'center',
-                      textAlign: 'center'
-                    }}
-                  >
-                    <p style={{ color: 'hsl(var(--foreground))', margin: 0, lineHeight: 1.4 }}>
-                      {t('auth.resetPasswordInstruction')}
-                    </p>
-                    <a
-                      href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(
-                        mobile.replace(/[^0-9]/g, '') 
-                          ? `Hi Admin, I forgot my password on PawConnect. Please help me reset it. My registered mobile number is: ${countryCode.replace('+', '')}${mobile.replace(/[^0-9]/g, '')}`
-                          : `Hi Admin, I forgot my password on PawConnect. Please help me reset it.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="whatsapp-reset-btn"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.625rem 1.25rem',
-                        backgroundColor: '#25D366',
-                        color: 'white',
-                        fontWeight: 'bold',
-                        fontSize: '0.8rem',
-                        borderRadius: '0.75rem',
-                        textDecoration: 'none',
-                        transition: 'transform 0.2s',
-                        border: 'none',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 12px rgba(37, 211, 102, 0.2)'
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.03)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-                    >
-                      <Whatsapp style={{ fontSize: '1.1rem' }} />
-                      <span>{t('auth.contactAdmin')}</span>
-                    </a>
-                  </div>
+                  <ForgotPasswordPanel
+                    fullMobile={mobile.replace(/[^0-9]/g, '') ? `${countryCode.replace('+', '')}${mobile.replace(/[^0-9]/g, '')}` : ''}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
