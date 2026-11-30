@@ -1,0 +1,18 @@
+<!--
+  Paste into BOTH "Confirm signup" and "Magic Link" (Supabase > Notifications > Emails > Templates).
+  Subject for both: Your PawConnect verification code
+  Copy only the <div> below. It must send the 6-digit code (Token variable), not a link.
+-->
+<div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1f2937;">
+  <h2 style="color: #0f766e; margin: 0 0 16px;">🐾 PawConnect</h2>
+  <p style="margin: 0 0 16px;">Use this code to add this email as the recovery email of your PawConnect account:</p>
+
+  <p style="font-size: 32px; font-weight: bold; letter-spacing: 8px; text-align: center; margin: 0 0 24px;">{{ .Token }}</p>
+
+  <p style="margin: 0 0 8px; font-size: 13px; color: #6b7280;">
+    ඔබගේ ප්‍රතිසාධන ඊමේල් එක තහවුරු කිරීමට මෙම කේතය ඇතුළත් කරන්න. · உங்கள் மீட்பு மின்னஞ்சலை உறுதிப்படுத்த இந்தக் குறியீட்டை உள்ளிடவும்.
+  </p>
+  <p style="margin: 0; font-size: 13px; color: #6b7280;">
+    If you didn't ask for this, you can ignore this email.
+  </p>
+</div>
