@@ -7,6 +7,11 @@ export function friendlyError(err: unknown, fallback = 'Something went wrong. Pl
 
   // Map known technical errors to friendly messages
   const map: [RegExp, string][] = [
+    // Supabase Auth (email recovery flow)
+    [/Token has expired or is invalid|otp_expired/i, 'That code is wrong or has expired. Please request a new one.'],
+    [/only request this after/i, 'Please wait a minute before requesting another email.'],
+    [/Signups not allowed/i, 'Email verification is turned off. Please contact the admin.'],
+    [/not authorized|Error sending .*email/i, 'We couldn\'t send the email right now. Please try again later or contact the admin.'],
     [/permission denied/i, 'You don\'t have permission to do that.'],
     [/violates unique constraint.*mobile/i, 'This phone number is already registered.'],
     [/violates unique constraint/i, 'A record with that information already exists.'],
@@ -33,4 +38,53 @@ export function friendlyError(err: unknown, fallback = 'Something went wrong. Pl
   }
 
   return fallback;
+}
+
+/**
+ * Known server / Supabase Auth messages -> translation keys (en/si/ta).
+ * Used by the login, registration, password-reset and recovery-email
+ * screens so errors appear in the user's selected language.
+ */
+const ERROR_KEYS: [RegExp, string][] = [
+  // Login / registration (database functions)
+  [/No account found/i, 'errors.noAccount'],
+  [/Invalid current password/i, 'profile.email.wrongPassword'],
+  [/Invalid password/i, 'errors.invalidPassword'],
+  [/Too many failed attempts/i, 'errors.tooManyAttempts'],
+  [/account with this mobile number already exists|violates unique constraint.*mobile/i, 'errors.mobileExists'],
+  [/Password must be at least 6|New password must be at least 6/i, 'auth.errors.passwordLength'],
+  [/Name too long/i, 'errors.nameTooLong'],
+  [/Mobile number too long/i, 'errors.mobileTooLong'],
+  // Recovery email / password reset
+  [/already linked to another account/i, 'errors.emailInUse'],
+  [/Email is not verified/i, 'errors.emailNotVerified'],
+  [/No account is linked to this email/i, 'errors.noLinkedAccount'],
+  [/Reset link is invalid or has expired/i, 'auth.reset.invalidTitle'],
+  // Supabase Auth
+  [/Token has expired or is invalid|otp_expired/i, 'errors.codeInvalid'],
+  [/only request this after/i, 'errors.waitBeforeResend'],
+  [/Signups not allowed/i, 'errors.emailSignupOff'],
+  [/not authorized|Error sending .*email/i, 'errors.emailSendFailed'],
+  [/rate limit/i, 'errors.rateLimit'],
+  // Generic
+  [/Unauthorized|JWT/i, 'errors.sessionExpired'],
+  [/NetworkError|Failed to fetch|fetch failed|ECONNREFUSED|Load failed/i, 'errors.network'],
+  [/timeout|timed out/i, 'errors.timeout'],
+];
+
+/** The translation key for a known error message, or null if unknown. */
+export function errorKey(err: unknown): string | null {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  for (const [pattern, key] of ERROR_KEYS) {
+    if (pattern.test(raw)) return key;
+  }
+  return null;
+}
+
+/**
+ * Like friendlyError, but returns text in the selected language.
+ * Unknown errors fall back to `fallbackKey` (raw server text is never shown).
+ */
+export function translateError(err: unknown, t: (key: string) => string, fallbackKey = 'errors.generic'): string {
+  return t(errorKey(err) ?? fallbackKey);
 }

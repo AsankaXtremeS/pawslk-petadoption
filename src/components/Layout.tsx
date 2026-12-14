@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
 import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker } from 'react-icons/fa';
 import NotificationDropdown from './NotificationDropdown';
+import RecoveryEmailBanner from './RecoveryEmailBanner';
 import { CONTACT } from '@/lib/constants';
 
 // Crawlable footer links to the main listing pages.
@@ -131,6 +132,7 @@ export default function Layout() {
 
       {/* Page content */}
       <main className="flex-1 pb-20 md:pb-0">
+        <RecoveryEmailBanner />
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}

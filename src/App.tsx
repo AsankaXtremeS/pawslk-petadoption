@@ -17,6 +17,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
@@ -34,11 +35,13 @@ function AppContent() {
   const { i18n } = useTranslation();
   const { user } = useUser();
 
-  // 1. Force English on very first visit (if no manual toggle saved yet)
+  // 1. Force English on very first visit (if no manual toggle saved yet),
+  //    unless the link explicitly asks for a language (e.g. /login?lang=si)
   useEffect(() => {
     const hasInitialLang = localStorage.getItem('PawConnect_lang_initialized');
     if (!hasInitialLang) {
-      i18n.changeLanguage('en');
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
+      i18n.changeLanguage(urlLang && ['en', 'si', 'ta'].includes(urlLang) ? urlLang : 'en');
       localStorage.setItem('PawConnect_lang_initialized', 'true');
     }
   }, [i18n]);
@@ -57,6 +60,7 @@ function AppContent() {
           {/* Auth pages — rendered WITHOUT the main Layout (full-screen) */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Main app pages — rendered WITH the Layout (navbar, footer, bottom tabs) */}
           <Route element={<Layout />}>

@@ -6,7 +6,7 @@ import { useUser } from '@/contexts/UserContext';
 import { LANGUAGES } from '@/lib/constants';
 
 export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, updateUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -55,7 +55,7 @@ export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="absolute bottom-full right-0 mb-3 bg-background border rounded-2xl shadow-xl overflow-hidden min-w-[140px] z-50 p-1.5"
             >
-              <div className="text-[10px] font-bold text-muted-foreground px-3 py-1 uppercase tracking-wider">Language</div>
+              <div className="text-[10px] font-bold text-muted-foreground px-3 py-1 uppercase tracking-wider">{t('auth.language')}</div>
               {LANGUAGES.map(lang => (
                 <button
                   key={lang.code}

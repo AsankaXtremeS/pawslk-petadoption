@@ -2,12 +2,20 @@ import { useState, useEffect } from 'react';
 import '../welcome.css';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaPaw as PawPrint, FaArrowLeft as ArrowLeft, FaArrowRight as ArrowRight, FaGlobeAsia as Globe, FaLock as Lock, FaEye as Eye, FaEyeSlash as EyeSlash, FaShieldAlt as Shield } from 'react-icons/fa';
+import { FaPaw as PawPrint, FaArrowLeft as ArrowLeft, FaArrowRight as ArrowRight, FaGlobeAsia as Globe, FaLock as Lock, FaEye as Eye, FaEyeSlash as EyeSlash, FaShieldAlt as Shield, FaEnvelope as Envelope } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { toast } from 'sonner';
 import { useTranslation, Trans } from 'react-i18next';
 import { safeRedirect } from '@/lib/utils';
 import { COUNTRY_CODES, LANGUAGES, type Language } from '@/lib/constants';
+import { errorKey, translateError } from '@/utils/errors';
+import {
+  EMAIL_RESEND_COOLDOWN,
+  cleanOtpCode,
+  isValidEmail,
+  isValidOtpCode,
+  sendRecoveryEmailCode,
+} from '@/utils/recovery';
 
 const slideVariants = {
   enter: (direction: number) => ({
@@ -32,16 +40,24 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTo = safeRedirect(searchParams.get('redirect'));
-  const { registerUser, isRegistered } = useUser();
+  const { registerUser, linkRecoveryEmail, isRegistered } = useUser();
 
-  const [step, setStep] = useState<1 | 2>(1);
+  // 1 = language, 2 = details, 3 = verify the optional recovery email
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [direction, setDirection] = useState(1);
   const [name, setName] = useState('');
   const [countryCode, setCountryCode] = useState('+94');
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; mobile?: string; password?: string }>({});
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  // Keeps the user on this page after the account is created, for the email step
+  const [holdRedirect, setHoldRedirect] = useState(false);
+  const [errors, setErrors] = useState<{ name?: string; mobile?: string; password?: string; email?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
 
@@ -54,8 +70,14 @@ export default function RegisterPage() {
     }
   }, [searchParams, i18n]);
 
-  // If already logged in, redirect immediately
-  if (isRegistered) {
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  // If already logged in, redirect immediately (except during the email step)
+  if (isRegistered && !holdRedirect) {
     navigate(redirectTo, { replace: true });
     return null;
   }
@@ -66,8 +88,17 @@ export default function RegisterPage() {
     setStep(2);
   };
 
+  /** Leave the sign-up flow (the account already exists at this point) */
+  const finish = () => {
+    setPassword('');
+    setHoldRedirect(false);
+    navigate(redirectTo, { replace: true });
+  };
+
   const handleBack = () => {
-    if (step === 2) {
+    if (step === 3) {
+      finish();
+    } else if (step === 2) {
       setDirection(-1);
       setStep(1);
     } else {
@@ -76,7 +107,7 @@ export default function RegisterPage() {
   };
 
   const validateForm = (): boolean => {
-    const newErrors: { name?: string; mobile?: string; password?: string } = {};
+    const newErrors: { name?: string; mobile?: string; password?: string; email?: string } = {};
 
     if (!name.trim()) {
       newErrors.name = t('auth.errors.nameRequired');
@@ -97,6 +128,10 @@ export default function RegisterPage() {
       newErrors.password = t('auth.errors.passwordRequired');
     } else if (password.length < 6) {
       newErrors.password = t('auth.errors.passwordLength');
+    }
+
+    if (email.trim() && !isValidEmail(email)) {
+      newErrors.email = t('auth.reset.invalidEmail');
     }
 
     setErrors(newErrors);
@@ -120,6 +155,8 @@ export default function RegisterPage() {
     if (cleanMobile.startsWith('0')) cleanMobile = cleanMobile.substring(1);
     
     const fullMobile = countryCode.replace('+', '') + cleanMobile;
+    const wantsEmail = !!email.trim();
+    if (wantsEmail) setHoldRedirect(true);
 
     try {
       await registerUser({
@@ -129,13 +166,72 @@ export default function RegisterPage() {
         countryCode,
         language: i18n.language as Language,
       });
-      toast.success('Welcome to PawConnect! 🐾');
-      navigate(redirectTo, { replace: true });
     } catch (err) {
-      toast.error((err as Error).message || 'Registration failed. Please try again.');
+      setHoldRedirect(false);
+      // Server messages are English; show them in the selected language
+      const key = errorKey(err);
+      const msg = t(key ?? 'errors.registerFailed');
+      if (key === 'errors.mobileExists' || key === 'errors.mobileTooLong') setErrors(prev => ({ ...prev, mobile: msg }));
+      if (key === 'errors.nameTooLong') setErrors(prev => ({ ...prev, name: msg }));
+      if (key === 'auth.errors.passwordLength') setErrors(prev => ({ ...prev, password: msg }));
+      toast.error(msg);
+      setIsSubmitting(false);
+      return;
+    }
+
+    toast.success(t('auth.registerWelcomeToast'));
+
+    if (!wantsEmail) {
+      setIsSubmitting(false);
+      navigate(redirectTo, { replace: true });
+      return;
+    }
+
+    // The account exists now. The email is optional, so a problem here never blocks sign-up.
+    try {
+      await sendRecoveryEmailCode(email);
+      setCooldown(EMAIL_RESEND_COOLDOWN);
+      setDirection(1);
+      setStep(3);
+    } catch (err) {
+      const reason = errorKey(err);
+      toast.error(reason ? `${t('auth.verifyEmail.sendFailed')} ${t(reason)}` : t('auth.verifyEmail.sendFailed'));
+      finish();
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleVerifyEmail = async () => {
+    const cleanCode = cleanOtpCode(code);
+    if (!isValidOtpCode(cleanCode)) { setCodeError(t('profile.email.codeRequired')); return; }
+
+    setIsVerifying(true);
+    setCodeError('');
+    try {
+      await linkRecoveryEmail(email, cleanCode, password);
+      toast.success(t('profile.email.saved'));
+      finish();
+    } catch (err) {
+      setCodeError(translateError(err, t, 'profile.email.verifyFailed'));
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    try {
+      await sendRecoveryEmailCode(email);
+      setCooldown(EMAIL_RESEND_COOLDOWN);
+      setCodeError('');
+    } catch (err) {
+      setCodeError(translateError(err, t, 'profile.email.sendFailed'));
+    }
+  };
+
+  const handleSkipEmail = () => {
+    toast(t('auth.verifyEmail.skipped'));
+    finish();
   };
 
   return (
@@ -164,7 +260,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="bg-muted/30 p-5 rounded-2xl border border-dashed text-sm leading-relaxed text-muted-foreground">
-                  <p className="font-medium text-foreground mb-2">Public Display & Privacy</p>
+                  <p className="font-medium text-foreground mb-2">{t('auth.termsHeading')}</p>
                   {t('auth.termsWarning')}
                 </div>
 
@@ -197,7 +293,7 @@ export default function RegisterPage() {
           whileTap={{ scale: 0.95 }}
         >
           <ArrowLeft />
-          <span>{step === 1 ? '' : t('common.back')}</span>
+          <span>{step === 2 ? t('common.back') : ''}</span>
         </motion.button>
 
         <div className="rf-logo">
@@ -214,7 +310,7 @@ export default function RegisterPage() {
       </div>
 
       {/* Content area */}
-      <div className="rf-content">
+      <div className="rf-content rf-scrollable">
         <AnimatePresence mode="wait" custom={direction}>
           {step === 1 && (
             <motion.div
@@ -316,7 +412,7 @@ export default function RegisterPage() {
                       className="rf-country-code"
                       value={countryCode}
                       onChange={(e) => setCountryCode(e.target.value)}
-                      aria-label="Country code"
+                      aria-label={t('auth.countryCode')}
                     >
                       {COUNTRY_CODES.map(cc => (
                         <option key={cc.code} value={cc.code}>
@@ -374,7 +470,7 @@ export default function RegisterPage() {
                       type="button"
                       className="rf-toggle-password"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
+                      aria-label={t('auth.togglePassword')}
                       style={{ padding: '0 1rem', color: 'hsl(var(--muted-foreground))', display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
                     >
                       {showPassword ? <EyeSlash className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -388,6 +484,43 @@ export default function RegisterPage() {
                     >
                       {errors.password}
                     </motion.p>
+                  )}
+                </div>
+
+                {/* Optional recovery email */}
+                <div className="rf-field">
+                  <label className="rf-label" htmlFor="register-email">{t('auth.emailOptional')}</label>
+                  <div className={`rf-input-wrapper ${errors.email ? 'error' : ''}`} style={{ display: 'flex', alignItems: 'center' }}>
+                    <div style={{ paddingLeft: '1rem', color: 'hsl(var(--muted-foreground))' }}>
+                      <Envelope className="w-4 h-4" />
+                    </div>
+                    <input
+                      id="register-email"
+                      type="email"
+                      inputMode="email"
+                      className="rf-input"
+                      placeholder={t('auth.reset.emailPlaceholder')}
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (errors.email) setErrors(prev => ({ ...prev, email: undefined }));
+                      }}
+                      autoComplete="email"
+                      style={{ paddingLeft: '0.75rem' }}
+                    />
+                  </div>
+                  {errors.email ? (
+                    <motion.p
+                      className="rf-error"
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      {errors.email}
+                    </motion.p>
+                  ) : (
+                    <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.75rem', paddingLeft: '0.25rem', lineHeight: 1.4 }}>
+                      {t('auth.emailHint')}
+                    </p>
                   )}
                 </div>
 
@@ -431,6 +564,86 @@ export default function RegisterPage() {
                 </p>
 
 
+              </div>
+            </motion.div>
+          )}
+
+          {step === 3 && (
+            <motion.div
+              key="step-3"
+              className="rf-step-content"
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.3, ease: 'easeInOut' }}
+            >
+              <div className="rf-step-header">
+                <div className="rf-step-icon">
+                  <Envelope />
+                </div>
+                <h2 className="rf-step-title">{t('auth.verifyEmail.title')}</h2>
+                <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.85rem', marginTop: '-0.25rem', lineHeight: 1.45 }}>
+                  {t('auth.verifyEmail.subtitle', { email: email.trim() })}
+                </p>
+              </div>
+
+              <div className="rf-form">
+                <div className="rf-field">
+                  <label className="rf-label" htmlFor="register-email-code">{t('auth.reset.code')}</label>
+                  <div className={`rf-input-wrapper ${codeError ? 'error' : ''}`}>
+                    <input
+                      id="register-email-code"
+                      type="text"
+                      inputMode="numeric"
+                      className="rf-input"
+                      placeholder={t('auth.reset.codePlaceholder')}
+                      value={code}
+                      onChange={(e) => { setCode(cleanOtpCode(e.target.value)); if (codeError) setCodeError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !isVerifying) handleVerifyEmail(); }}
+                      autoComplete="one-time-code"
+                      autoFocus
+                      style={{ letterSpacing: '0.3em', fontWeight: 700 }}
+                    />
+                  </div>
+                  {codeError && (
+                    <motion.p className="rf-error" role="alert" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}>
+                      {codeError}
+                    </motion.p>
+                  )}
+                </div>
+
+                <motion.button
+                  className="rf-submit-btn"
+                  onClick={handleVerifyEmail}
+                  disabled={isVerifying}
+                  whileHover={{ scale: 1.01 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {isVerifying ? <div className="rf-spinner" /> : (<><span>{t('auth.verifyEmail.verify')}</span><ArrowRight /></>)}
+                </motion.button>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="gs-login-btn"
+                    onClick={handleResendCode}
+                    disabled={cooldown > 0 || isVerifying}
+                    style={{ opacity: cooldown > 0 ? 0.6 : 1, cursor: cooldown > 0 ? 'not-allowed' : 'pointer' }}
+                  >
+                    {cooldown > 0 ? t('profile.email.resendIn', { seconds: cooldown }) : t('profile.email.resend')}
+                  </button>
+                  <button
+                    type="button"
+                    className="gs-login-btn"
+                    onClick={handleSkipEmail}
+                    disabled={isVerifying}
+                    style={{ color: 'hsl(var(--muted-foreground))' }}
+                  >
+                    {t('auth.verifyEmail.skip')}
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}
