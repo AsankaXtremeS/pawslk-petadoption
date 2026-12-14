@@ -1,4 +1,4 @@
-import { useWaitingAnimals, useAnimalStats, useLostAnimals } from '@/hooks/useAnimals';
+import { useWaitingAnimals, useLostAnimals } from '@/hooks/useAnimals';
 import HeroSection from '@/components/home/HeroSection';
 import LostPetsCarousel from '@/components/home/LostPetsCarousel';
 import RecentAnimals from '@/components/home/RecentAnimals';
@@ -10,21 +10,19 @@ export default function Index() {
   usePageMeta(PAGE_META['/']);
   const { data: animals, isLoading } = useWaitingAnimals();
   const { data: lostAnimals } = useLostAnimals();
-  const { data: stats } = useAnimalStats();
-  const recentAnimals = animals?.slice(0, 9) || [];
-
   return (
     <div>
       {/* Top Dashboard Section */}
-      <HeroSection stats={stats} />
+      {/* "Waiting" = adoption posts still open (the same list as below), so it matches the Adopt page; lost-pet alerts are counted separately. */}
+      <HeroSection stats={animals ? { waiting: animals.length } : undefined} lostCount={lostAnimals?.length} />
 
       {/* Lost Pets Carousel - Thin, catchy alerts before stray listings */}
       {lostAnimals && lostAnimals.length > 0 && (
         <LostPetsCarousel animals={lostAnimals} />
       )}
 
-      {/* Recent Animals (Waiting only) */}
-      <RecentAnimals animals={recentAnimals} isLoading={isLoading} />
+      {/* Recent Animals (Waiting only). RecentAnimals decides how many to show per screen size. */}
+      <RecentAnimals animals={animals || []} isLoading={isLoading} />
 
       <AboutFaqSection />
     </div>

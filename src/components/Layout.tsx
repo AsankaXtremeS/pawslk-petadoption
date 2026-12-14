@@ -1,6 +1,6 @@
 import { Link, useLocation, useOutlet } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as Gauge, FaSignOutAlt as LogOut, FaUser as UserIcon, FaSignInAlt as LogIn, FaUserPlus as UserPlus, FaBell as Bell } from 'react-icons/fa';
+import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as Gauge, FaSignOutAlt as LogOut, FaUser as UserIcon, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -22,10 +22,29 @@ const footerDistricts = [
   { to: '/adopt/galle', label: 'Galle' },
 ];
 
-const navItems = [
+const isBrowsePath = (p: string) => p === '/animals' || p.startsWith('/adopt');
+const isLostPath = (p: string) => p.startsWith('/lost-pets');
+
+// Desktop header text links. Stats is linked from the footer only.
+const headerLinks = [
+  { to: '/animals', labelKey: 'nav.adopt', isActive: isBrowsePath },
+  { to: '/lost-pets', labelKey: 'nav.lostPets', isActive: isLostPath },
+  { to: '/about', labelKey: 'nav.about', isActive: (p: string) => p === '/about' },
+];
+
+// Mobile bottom tab bar (the profile/login tab is rendered after these).
+const tabItems = [
+  { to: '/', labelKey: 'nav.home', Icon: Home, isActive: (p: string) => p === '/' },
+  { to: '/animals', labelKey: 'nav.adopt', Icon: PawPrint, isActive: isBrowsePath },
+  { to: '/report', labelKey: 'nav.addNew', Icon: Plus, accent: true, isActive: (p: string) => p === '/report' },
+  { to: '/lost-pets', labelKey: 'nav.lost', Icon: ExclamationCircle, isActive: isLostPath },
+];
+
+// Desktop footer "Platform" column.
+const footerPlatformLinks = [
   { to: '/', labelKey: 'nav.home', Icon: Home },
-  { to: '/animals', labelKey: 'nav.browse', Icon: PawPrint },
-  { to: '/report', labelKey: 'nav.addNew', Icon: Plus, accent: true },
+  { to: '/animals', labelKey: 'nav.adopt', Icon: PawPrint },
+  { to: '/report', labelKey: 'nav.addNew', Icon: Plus },
   { to: '/dashboard', labelKey: 'nav.stats', Icon: Gauge },
 ];
 
@@ -37,82 +56,74 @@ export default function Layout() {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
-      {/* Desktop top nav — hidden on mobile */}
-      <nav className="hidden md:block sticky top-3 z-50 px-4 mb-10">
-        <div className="container max-w-6xl flex items-center justify-between h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full px-6 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5">
-          <Link to="/" className="flex items-center gap-2 group transition-transform hover:scale-105 active:scale-95" aria-label="Home">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-md group-hover:rotate-12 transition-all">
-              <PawPrint className="h-4.5 w-4.5 text-primary-foreground" />
-            </div>
-            <span className="font-heading text-xl font-black text-foreground tracking-tight">PawConnect</span>
+      {/* Desktop header — hidden on mobile */}
+      {/* Floating rounded bar */}
+      <header className="hidden md:block sticky top-3 z-50 px-4 mb-10">
+        <nav className="container max-w-6xl flex items-center justify-between gap-4 h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full pl-4 lg:pl-5 pr-2 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5" aria-label="Main">
+          <Link to="/" className="flex items-center gap-2 shrink-0 group transition-transform hover:scale-105 active:scale-95" aria-label="PawConnect home">
+            <span className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-md group-hover:rotate-12 transition-all">
+              <PawPrint className="h-4 w-4 text-primary-foreground" />
+            </span>
+            {/* Tablets (768-1023px) show just the logo so Sinhala/Tamil links fit */}
+            <span className="hidden lg:inline font-heading text-xl font-black text-foreground tracking-tight">PawConnect</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
-            {navItems.map(link => {
-              const isActive = location.pathname === link.to;
-              return (
-                <Link key={link.to} to={link.to} className="relative">
-                  <button
-                    className={`
-                      relative z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold transition-colors duration-300
-                      ${isActive ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}
-                    `}
-                  >
-                    <link.Icon className={`h-4 w-4 ${isActive ? 'animate-pulse' : ''}`} />
-                    {t(link.labelKey)}
-                  </button>
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTab"
-                      className="absolute inset-0 bg-primary rounded-full shadow-glow shadow-primary/30"
-                      transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
+          <div className="flex items-center gap-1 lg:gap-2 xl:gap-3">
+            <ul className="flex items-center lg:gap-1 lg:mr-2">
+              {headerLinks.map(link => {
+                const active = link.isActive(location.pathname);
+                return (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      aria-current={active ? 'page' : undefined}
+                      className={`px-1.5 lg:px-2.5 xl:px-3 py-2 text-[13px] lg:text-sm font-semibold whitespace-nowrap transition-colors ${active ? 'text-primary' : 'text-slate-800 hover:text-primary'}`}
+                    >
+                      {t(link.labelKey)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
 
-            <div className="mx-3 h-6 w-[1.5px] bg-border/50" />
             <LanguageSwitcher />
 
-            {/* Auth section */}
             {isRegistered && user ? (
-              <div className="flex items-center gap-3 ml-2 pl-3 border-l border-border/50">
+              <>
                 <NotificationDropdown />
                 <Link
                   to="/profile"
-                  className="group flex items-center gap-2.5 bg-muted/40 hover:bg-muted/80 px-2.5 py-1 rounded-full transition-all border border-transparent hover:border-primary/10"
+                  className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-full hover:bg-muted/60 transition-colors"
                 >
-                  <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[11px] font-black shadow-sm group-hover:scale-110 transition-transform">
+                  <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[11px] font-black">
                     {user.name.charAt(0).toUpperCase()}
-                  </div>
-                  <span className="text-xs font-bold text-foreground pr-1">{user.name.split(' ')[0]}</span>
+                  </span>
+                  <span className="text-sm font-semibold text-slate-800 whitespace-nowrap">{user.name.split(' ')[0]}</span>
                 </Link>
                 <button
                   onClick={clearUser}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all active:scale-90"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                   title={t('common.logout')}
+                  aria-label={t('common.logout')}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="flex items-center gap-2 ml-3 pl-3 border-l border-border/50">
-                <Link to="/login">
-                  <button className="px-4 py-2 rounded-full text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all">
-                    {t('common.login')}
-                  </button>
-                </Link>
-                <Link to="/register">
-                  <button className="px-5 py-2 rounded-full text-xs font-black bg-primary text-primary-foreground shadow-glow shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
-                    {t('common.signup')}
-                  </button>
-                </Link>
-              </div>
+              <Link to="/login" className="px-1.5 lg:px-3 py-2 text-[13px] lg:text-sm font-bold text-primary hover:text-primary/80 whitespace-nowrap transition-colors">
+                {t('nav.login')}
+              </Link>
             )}
+
+            <Link
+              to="/report"
+              className="inline-flex items-center h-10 px-3 lg:px-4 xl:px-5 rounded-full bg-primary text-primary-foreground text-[13px] lg:text-sm font-bold whitespace-nowrap shadow-sm hover:bg-primary/90 transition-colors"
+            >
+              {t('nav.postPet')}
+            </Link>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </header>
 
       {/* Mobile top bar */}
       <div className="md:hidden sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-border/30 px-5 pt-3 pb-1">
@@ -167,7 +178,7 @@ export default function Layout() {
             <div className="space-y-4">
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Platform</h4>
               <ul className="space-y-2">
-                {navItems.map(item => (
+                {footerPlatformLinks.map(item => (
                   <li key={item.to}>
                     <Link to={item.to} className="text-[13px] text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
                       <item.Icon className="h-3 w-3" />
@@ -266,6 +277,7 @@ export default function Layout() {
             ))}
           </div>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-muted-foreground font-semibold">
+            <Link to="/dashboard" className="hover:text-primary transition-colors">{t('nav.stats')}</Link>
             <Link to="/about" className="hover:text-primary transition-colors">About Us</Link>
             <Link to="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
             <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
@@ -284,8 +296,8 @@ export default function Layout() {
       {/* Mobile bottom tab bar */}
       <div className="md:hidden bottom-nav bg-white rounded-t-[32px] shadow-[0_-8px_32px_-6px_rgba(0,0,0,0.12)] border-t border-border/30 safe-bottom">
         <div className="flex items-end h-16 px-1 pb-1">
-          {navItems.map(({ to, labelKey, Icon, accent }) => {
-            const isActive = location.pathname === to;
+          {tabItems.map(({ to, labelKey, Icon, accent, isActive: matches }) => {
+            const isActive = matches(location.pathname);
 
             if (accent) {
               return (

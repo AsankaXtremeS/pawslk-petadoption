@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FaArrowRight as ArrowRight, FaHeart as HeartPulse, FaPaw as PawPrint, FaUsers as Users, FaPlus as Plus, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { useUserCount } from '@/hooks/useUserCount';
 
 type IconType = ComponentType<{ className?: string }>;
 
@@ -32,11 +34,13 @@ const HeartDoodle = ({ className, delay = 0 }: { className?: string; delay?: num
   </motion.svg>
 );
 
-const QUICK_ACTIONS: { to: string; title: string; desc: string; icon: IconType; cardClass: string; iconClass: string; arrowClass: string }[] = [
+// Text lives under home.actions in the locale files. The adopt card shows the live
+// count of animals waiting for a home (undefined while it loads).
+const QUICK_ACTIONS: { to: string; titleKey: string; desc: (t: TFunction, waiting?: number) => string; icon: IconType; cardClass: string; iconClass: string; arrowClass: string }[] = [
   {
     to: '/animals',
-    title: 'Animals',
-    desc: 'Browse all animals waiting for homes',
+    titleKey: 'home.actions.adoptTitle',
+    desc: (t, waiting) => (waiting === undefined ? t('home.actions.petsWaiting') : t('home.actions.waitingCount', { count: waiting })),
     icon: PawPrint,
     cardClass: 'bg-[#f0f9f6] border-emerald-500/5',
     iconClass: 'bg-primary',
@@ -44,8 +48,8 @@ const QUICK_ACTIONS: { to: string; title: string; desc: string; icon: IconType; 
   },
   {
     to: '/report',
-    title: 'Add New',
-    desc: 'Report or add a new animal',
+    titleKey: 'home.actions.reportTitle',
+    desc: (t) => t('home.actions.reportDesc'),
     icon: Plus,
     cardClass: 'bg-[#f4f7f6] border-slate-500/5',
     iconClass: 'bg-teal-800',
@@ -53,8 +57,8 @@ const QUICK_ACTIONS: { to: string; title: string; desc: string; icon: IconType; 
   },
   {
     to: '/report?type=lost',
-    title: 'Report Lost',
-    desc: 'Report a lost or missing pet',
+    titleKey: 'home.actions.lostTitle',
+    desc: (t) => t('home.actions.lostDesc'),
     icon: ExclamationCircle,
     cardClass: 'bg-[#fdf2f2] border-rose-500/5',
     iconClass: 'bg-rose-600',
@@ -71,11 +75,15 @@ interface HeroStat {
 }
 
 interface HeroSectionProps {
-  stats?: { waiting?: number; adopted?: number };
+  /** waiting = open adoption posts (lost alerts excluded) */
+  stats?: { waiting?: number };
+  /** Active lost-pet posts (shown instead of the adopted/"saved" count). */
+  lostCount?: number;
 }
 
-export default function HeroSection({ stats }: HeroSectionProps) {
+export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
   const { t } = useTranslation();
+  const { data: userCount } = useUserCount();
 
   const heroStats: HeroStat[] = [
     {
@@ -86,16 +94,16 @@ export default function HeroSection({ stats }: HeroSectionProps) {
       desktopLabelClass: 'text-[#a7f3d0]',
     },
     {
-      icon: PawPrint,
-      value: stats?.adopted || 0,
-      label: t('home.stats.saved') || "Adopted",
+      icon: ExclamationCircle,
+      value: lostCount || 0,
+      label: t('home.stats.lost'),
       iconClass: 'bg-[#fef3c7]/20 text-[#fef3c7]',
       desktopLabelClass: 'text-[#fef3c7]',
     },
     {
       icon: Users,
-      value: '250+',
-      label: 'Active Users',
+      value: userCount ?? '–',
+      label: t('home.stats.users'),
       iconClass: 'bg-[#e0f2fe]/20 text-[#e0f2fe]',
       desktopLabelClass: 'text-[#e0f2fe]',
     },
@@ -162,7 +170,7 @@ export default function HeroSection({ stats }: HeroSectionProps) {
 
             {/* Quick Action Cards Grid (3 Columns on mobile and desktop) */}
             <div className="grid grid-cols-3 gap-2 md:gap-4 lg:gap-6 mt-2 md:mt-0 relative z-10">
-              {QUICK_ACTIONS.map(({ to, title, desc, icon: Icon, cardClass, iconClass, arrowClass }) => (
+              {QUICK_ACTIONS.map(({ to, titleKey, desc, icon: Icon, cardClass, iconClass, arrowClass }) => (
                 <Link
                   key={to}
                   to={to}
@@ -172,8 +180,8 @@ export default function HeroSection({ stats }: HeroSectionProps) {
                     <div className={`w-8 h-8 md:w-11 md:h-11 rounded-full ${iconClass} flex items-center justify-center text-white mb-2 md:mb-4 shadow-sm`}>
                       <Icon className="w-4 h-4 md:w-5 md:h-5" />
                     </div>
-                    <h3 className="font-heading text-xs sm:text-sm md:text-lg font-black text-slate-800 mb-0.5 md:mb-1">{title}</h3>
-                    <p className="text-[9px] md:text-xs text-slate-500 leading-snug md:leading-relaxed pr-4 md:pr-8">{desc}</p>
+                    <h3 className="font-heading text-xs sm:text-sm md:text-lg font-black text-slate-800 mb-0.5 md:mb-1">{t(titleKey)}</h3>
+                    <p className="text-[9px] md:text-xs text-slate-500 leading-snug md:leading-relaxed pr-4 md:pr-8">{desc(t, stats?.waiting)}</p>
                   </div>
                   <div className={`absolute bottom-2.5 right-2.5 md:bottom-5 md:right-5 w-6 h-6 md:w-8 md:h-8 rounded-full ${arrowClass} flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-sm`}>
                     <ArrowRight className="w-3 md:w-3.5 h-3 md:h-3.5" />

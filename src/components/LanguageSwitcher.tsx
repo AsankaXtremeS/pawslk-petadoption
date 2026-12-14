@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
-import { FaGlobeAsia as Globe, FaChevronDown as ChevronDown } from 'react-icons/fa';
+import { FaCaretDown as CaretDown } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { LANGUAGES } from '@/lib/constants';
 
@@ -80,11 +80,12 @@ export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-border/60 hover:bg-muted/35 transition-all text-xs font-bold text-foreground"
+        aria-label={t('auth.language')}
+        aria-expanded={isOpen}
+        className="flex items-center gap-1.5 h-9 px-3 lg:px-4 rounded-full bg-white border border-border hover:bg-muted/40 transition-colors text-[13px] font-semibold text-foreground"
       >
-        <Globe className="h-3.5 w-3.5 text-primary" />
-        <span>{currentLanguage.code.toUpperCase()}</span>
-        <ChevronDown className={`h-2.5 w-2.5 text-muted-foreground/80 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <span>{currentLanguage.nativeLabel}</span>
+        <CaretDown className={`h-2.5 w-2.5 text-foreground/70 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>

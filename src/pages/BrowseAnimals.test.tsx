@@ -42,6 +42,7 @@ vi.mock('framer-motion', async () => {
     AnimatePresence: ({ children }: any) => <>{children}</>,
     motion: {
       div: ({ children, layoutId, ...props }: any) => <div {...props}>{children}</div>,
+      span: ({ children, initial: _i, animate: _a, transition: _t, ...props }: React.HTMLAttributes<HTMLSpanElement> & { initial?: unknown; animate?: unknown; transition?: unknown }) => <span {...props}>{children}</span>,
     },
   };
 });
@@ -106,17 +107,19 @@ describe('BrowseAnimals', () => {
 
     renderAt();
 
-    // Click on 'Dogs' filter: on /animals this navigates to the /adopt/dogs page
-    const dogsButton = screen.getAllByText('browse.dogs')[0];
-    fireEvent.click(dogsButton);
+    // Pet Type dropdown -> Dogs: on /animals this navigates to the /adopt/dogs page
+    fireEvent.click(screen.getByRole('button', { name: /browse.petType/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'browse.dogs' }));
 
     expect(useAnimalsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'dog' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('browse.dogsTitle');
-    
-    // Type in search
+
+    // Typing alone doesn't search; pressing Search does
     const searchInput = screen.getByPlaceholderText('browse.searchPlaceholder');
     fireEvent.change(searchInput, { target: { value: 'Colo' } });
-    
+    expect(useAnimalsSpy).not.toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Colo' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'browse.searchButton' }));
     expect(useAnimalsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Colo' }));
   });
 
@@ -157,7 +160,7 @@ describe('BrowseAnimals', () => {
 
     expect(useAnimalsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ post_type: 'lost' }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('browse.lostDistrictTitle');
-    expect(screen.getByText('browse.adoptTab').closest('a')).toHaveAttribute('href', '/adopt/colombo');
+    expect(screen.getByText('browse.tabAvailable').closest('a')).toHaveAttribute('href', '/adopt/colombo');
   });
 
   it('renders the 404 page for an unknown district', () => {
@@ -166,5 +169,52 @@ describe('BrowseAnimals', () => {
     renderAt('/adopt/atlantis');
 
     expect(screen.getByText('notFound.title')).toBeInTheDocument();
+  });
+
+  it('opens the district page when a location is picked', () => {
+    vi.spyOn(useAnimalsHook, 'useAnimals').mockReturnValue(emptyResult());
+
+    renderAt('/lost-pets');
+    fireEvent.click(screen.getByRole('button', { name: /browse.location/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Galle' }));
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('browse.lostDistrictTitle');
+  });
+
+  it('filters by time period', () => {
+    const day = 24 * 60 * 60 * 1000;
+    vi.spyOn(useAnimalsHook, 'useAnimals').mockReturnValue({
+      data: [
+        { id: 'new', type: 'dog', location_name: 'Colombo', created_at: new Date(Date.now() - 2 * day).toISOString() },
+        { id: 'old', type: 'dog', location_name: 'Kandy', created_at: new Date(Date.now() - 60 * day).toISOString() },
+      ],
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useAnimalsHook.useAnimals>);
+
+    renderAt();
+    expect(screen.getByTestId('animal-card-old')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /browse.timePeriod/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'browse.last30' }));
+
+    expect(screen.getByTestId('animal-card-new')).toBeInTheDocument();
+    expect(screen.queryByTestId('animal-card-old')).not.toBeInTheDocument();
+  });
+
+  it('Reset Filters is disabled until a filter is set, then clears it', () => {
+    const useAnimalsSpy = vi.spyOn(useAnimalsHook, 'useAnimals').mockReturnValue(emptyResult());
+
+    renderAt();
+    const reset = screen.getByRole('button', { name: 'browse.resetFilters' });
+    expect(reset).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /browse.status/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'browse.adopted' }));
+    expect(useAnimalsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'adopted' }));
+    expect(reset).toBeEnabled();
+
+    fireEvent.click(reset);
+    expect(useAnimalsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'waiting' }));
   });
 });

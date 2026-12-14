@@ -17,13 +17,24 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="px-4 md:px-0 md:container py-6 space-y-4">
-        <div className="h-8 bg-muted animate-pulse rounded-lg w-1/3" />
-        <div className="grid grid-cols-2 gap-3">
+      // Same blocks as the loaded page (header, 4 stat cards, 2 rows of panels) so the
+      // footer doesn't jump down when the data arrives.
+      <div className="px-4 md:px-0 md:container py-6 md:py-10 space-y-6">
+        <div className="space-y-2">
+          <div className="h-8 bg-muted animate-pulse rounded-lg w-1/3" />
+          <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="h-24 bg-muted animate-pulse rounded-2xl" />
           ))}
         </div>
+        {[0, 1].map(row => (
+          <div key={row} className="grid md:grid-cols-2 gap-4">
+            <div className="h-72 bg-muted animate-pulse rounded-2xl" />
+            <div className="h-72 bg-muted animate-pulse rounded-2xl" />
+          </div>
+        ))}
       </div>
     );
   }

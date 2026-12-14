@@ -4,19 +4,17 @@ import { useAnimals } from '@/hooks/useAnimals';
 import AnimalCard from '@/components/AnimalCard';
 import EmptyState from '@/components/EmptyState';
 import CityAutocomplete from '@/components/CityAutocomplete';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  FaCat as Cat,
-  FaCheckCircle as CheckCircle2,
-  FaDog as Dog,
-  FaHeart as HeartPulse,
-  FaMars as Mars,
+  FaCalendarAlt as Calendar,
+  FaMapMarkerAlt as MapPin,
   FaPaw as PawPrint,
+  FaRedoAlt as Reset,
+  FaRegHeart as Heart,
   FaSearch as Search,
-  FaVenus as Venus,
-  FaTimes as X,
-  FaSlidersH as SlidersH,
+  FaTag as Tag,
 } from 'react-icons/fa';
+import FilterDropdown from '@/components/browse/FilterDropdown';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { DISTRICTS, PAGE_META, findDistrict, type PageMeta } from '@/lib/seo';
@@ -113,88 +111,64 @@ function BrowseView({ page }: { page: BrowsePage }) {
     if (!typeLocked) return setTypeState(value);
     navigate(value === 'dog' ? '/adopt/dogs' : value === 'cat' ? '/adopt/cats' : '/animals');
   };
-  const [gender, setGender] = useState('all');
   const [status, setStatus] = useState('waiting');
+  /** 'any' or a number of days back from today */
+  const [period, setPeriod] = useState('any');
+  /** Applied search (runs the query) vs. what is typed in the box */
   const [search, setSearch] = useState('');
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [draft, setDraft] = useState('');
 
   const { data: allAnimals, isLoading } = useAnimals({
     type: type !== 'all' ? type : undefined,
-    gender: gender !== 'all' ? gender : undefined,
     status: status !== 'all' ? status : undefined,
     search: search || undefined,
     post_type: postType,
   });
   // Locations are free text ("Kulupana, horana", "මාලබේ"), so district pages match them client-side.
   const districtName = page.district?.name;
-  const animals = useMemo(
-    () => (districtName ? allAnimals?.filter((a) => districtOf(a.location_name) === districtName) : allAnimals),
-    [allAnimals, districtName],
-  );
+  const animals = useMemo(() => {
+    let list = allAnimals;
+    if (districtName) list = list?.filter((a) => districtOf(a.location_name) === districtName);
+    if (period !== 'any') {
+      const cutoff = Date.now() - Number(period) * 24 * 60 * 60 * 1000;
+      list = list?.filter((a) => new Date(a.created_at).getTime() >= cutoff);
+    }
+    return list;
+  }, [allAnimals, districtName, period]);
 
   // An empty district page is thin content: keep it out of search results until it has listings.
   const emptyDistrictPage =
     !!page.district && !isLoading && animals?.length === 0 &&
-    status === 'waiting' && type === 'all' && gender === 'all' && !search;
+    status === 'waiting' && type === 'all' && period === 'any' && !search;
   const meta: PageMeta = PAGE_META[page.path];
   usePageMeta(emptyDistrictPage ? { ...meta, noindex: true } : meta);
 
-  // Count active filters (excluding defaults)
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (!typeLocked && type !== 'all') count++;
-    if (gender !== 'all') count++;
-    if (status !== 'waiting') count++;
-    return count;
-  }, [typeLocked, type, gender, status]);
+  const lost = postType === 'lost';
+  const tone = lost ? 'red' : 'green';
+  const homePath = lost ? '/lost-pets' : '/animals';
 
-  const clearAllFilters = () => {
+  // Picking a district opens that district's listing page (they are real, indexable URLs).
+  const onLocationChange = (slug: string) =>
+    navigate(slug === 'all' ? homePath : `${lost ? '/lost-pets' : '/adopt'}/${slug}`);
+
+  const hasFilters = type !== 'all' || status !== 'waiting' || period !== 'any' || !!search || !!draft || !!page.district;
+  const resetFilters = () => {
     setTypeState('all');
-    setGender('all');
     setStatus('waiting');
+    setPeriod('any');
     setSearch('');
+    setDraft('');
+    if (page.path !== homePath) navigate(homePath);
   };
 
-  // -- Segmented control renderer (pill-style toggle group) --
-  const SegmentedControl = ({
-    options,
-    value,
-    onChange,
-  }: {
-    options: { key: string; label: string; icon?: React.ReactNode }[];
-    value: string;
-    onChange: (v: string) => void;
-  }) => (
-    <div className="browse-segment-group">
-      {options.map(opt => (
-        <button
-          key={opt.key}
-          onClick={() => onChange(opt.key)}
-          className={`browse-segment-btn ${value === opt.key ? 'active' : ''}`}
-        >
-          {opt.icon}
-          <span>{opt.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-
-  // -- Filter section --
-  const FilterSection = ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <div className="browse-filter-section">
-      <span className="browse-filter-label">{label}</span>
-      {children}
-    </div>
-  );
-
-  const statusOptions = postType === 'lost' ? [
-    { key: 'waiting', label: t('browse.stillMissing'), icon: <HeartPulse className="w-3.5 h-3.5" /> },
-    { key: 'adopted', label: t('browse.foundReunited'), icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-    { key: 'all', label: t('browse.all') },
+  const statusOptions = lost ? [
+    { value: 'waiting', label: t('browse.stillMissing') },
+    { value: 'adopted', label: t('browse.foundReunited') },
+    { value: 'all', label: t('browse.allStatus') },
   ] : [
-    { key: 'waiting', label: t('browse.waiting'), icon: <HeartPulse className="w-3.5 h-3.5" /> },
-    { key: 'adopted', label: t('browse.adopted'), icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-    { key: 'all', label: t('browse.all') },
+    { value: 'waiting', label: t('home.recent.available') },
+    { value: 'adopted', label: t('browse.adopted') },
+    { value: 'all', label: t('browse.allStatus') },
   ];
 
   return (
@@ -233,189 +207,108 @@ function BrowseView({ page }: { page: BrowsePage }) {
         </p>
       </div>
 
-      {/* Tab Selector */}
-      <div className="flex border-b border-border/50 mb-6 gap-6 relative">
-        <Link
+      {/* Tabs: Available Pets (green) / Lost & Found (red) */}
+      <div className="flex gap-2 border-b border-border/60 mb-5">
+        <TabLink
           to={page.district ? `/adopt/${page.district.slug}` : '/animals'}
-          aria-current={postType === 'adopt' ? 'page' : undefined}
-          className={`pb-3 text-sm font-black tracking-tight relative transition-colors ${postType === 'adopt' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
-        >
-          {t('browse.adoptTab')}
-          {postType === 'adopt' && (
-            <motion.div 
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              className="absolute bottom-0 inset-x-0 h-0.5 bg-primary origin-left"
-              transition={{ duration: 0.2 }}
-            />
-          )}
-        </Link>
-        <Link
+          active={!lost}
+          tone="green"
+          icon={Search}
+          label={t('browse.tabAvailable')}
+          shortLabel={t('browse.tabAvailableShort')}
+        />
+        <TabLink
           to={page.district ? `/lost-pets/${page.district.slug}` : '/lost-pets'}
-          aria-current={postType === 'lost' ? 'page' : undefined}
-          className={`pb-3 text-sm font-black tracking-tight relative transition-colors ${postType === 'lost' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
-        >
-          {t('browse.lostTab')}
-          {postType === 'lost' && (
-            <motion.div 
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              className="absolute bottom-0 inset-x-0 h-0.5 bg-primary origin-left"
-              transition={{ duration: 0.2 }}
-            />
-          )}
-        </Link>
+          active={lost}
+          tone="red"
+          icon={Heart}
+          label={t('browse.tabLostFound')}
+          shortLabel={t('browse.tabLostFoundShort')}
+        />
       </div>
 
-      {/* ===== SEARCH + FILTER CONTROLS ===== */}
-      <div className="browse-controls">
-        {/* Search bar with City Auto-suggestions */}
-        <div className="browse-search">
+      {/* Search: runs on the Search button, Enter, or picking a suggested town */}
+      <form
+        role="search"
+        onSubmit={(e) => { e.preventDefault(); setSearch(draft.trim()); }}
+        className="flex gap-2 sm:gap-3"
+      >
+        <div className="flex-1 min-w-0">
           <CityAutocomplete
-            value={search}
-            onChange={setSearch}
+            value={draft}
+            onChange={(v) => { setDraft(v); if (!v) setSearch(''); }}
+            onSelectCity={(city) => { setDraft(city); setSearch(city); }}
             placeholder={t('browse.searchPlaceholder')}
             icon="search"
-            inputClassName="browse-search-input"
+            inputClassName={`w-full h-12 sm:h-14 pl-10 pr-9 rounded-full border border-border/70 bg-white dark:bg-card text-sm sm:text-[15px] text-foreground placeholder:text-muted-foreground shadow-[0_4px_16px_-10px_rgba(15,35,30,0.25)] outline-none focus:ring-2 ${lost ? 'focus:ring-[#991b1b]/20' : 'focus:ring-[#0f5a2c]/20'}`}
           />
         </div>
-
-        {/* Mobile: Filter toggle button */}
         <button
-          className="browse-filter-toggle md:hidden"
-          onClick={() => setShowMobileFilters(!showMobileFilters)}
+          type="submit"
+          aria-label={t('browse.searchButton')}
+          className={`inline-flex h-12 sm:h-14 shrink-0 items-center justify-center gap-2 rounded-full px-4 sm:px-7 text-sm sm:text-base font-bold text-white transition-colors ${lost ? 'bg-[#991b1b] hover:bg-[#7f1d1d]' : 'bg-[#0f5a2c] hover:bg-[#0b4a23]'}`}
         >
-          <SlidersH className="w-4 h-4" />
-          <span>{t('browse.filters')}</span>
-          {activeFilterCount > 0 && (
-            <span className="browse-filter-badge">{activeFilterCount}</span>
-          )}
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">{t('browse.searchButton')}</span>
+        </button>
+      </form>
+
+      {/* Filters */}
+      <div className="mt-3 sm:mt-4 mb-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+        <FilterDropdown
+          icon={PawPrint}
+          label={t('browse.petType')}
+          value={type}
+          tone={tone}
+          onChange={onTypeChange}
+          options={[
+            { value: 'all', label: t('browse.allPets') },
+            { value: 'dog', label: t('browse.dogs') },
+            { value: 'cat', label: t('browse.cats') },
+          ]}
+        />
+        <FilterDropdown
+          icon={Tag}
+          label={t('browse.status')}
+          value={status}
+          tone={tone}
+          onChange={setStatus}
+          options={statusOptions}
+        />
+        <FilterDropdown
+          icon={MapPin}
+          label={t('browse.location')}
+          value={page.district?.slug ?? 'all'}
+          tone={tone}
+          onChange={onLocationChange}
+          options={[{ value: 'all', label: t('browse.allLocations') }, ...DISTRICTS.map(d => ({ value: d.slug, label: d.name }))]}
+        />
+        <FilterDropdown
+          icon={Calendar}
+          label={t('browse.timePeriod')}
+          value={period}
+          tone={tone}
+          onChange={setPeriod}
+          options={[
+            { value: 'any', label: t('browse.anyTime') },
+            { value: '7', label: t('browse.last7') },
+            { value: '30', label: t('browse.last30') },
+            { value: '90', label: t('browse.last90') },
+          ]}
+        />
+        <button
+          type="button"
+          onClick={resetFilters}
+          disabled={!hasFilters}
+          aria-label={t('browse.resetFilters')}
+          title={t('browse.resetFilters')}
+          className={`col-span-2 lg:col-span-1 inline-flex h-11 lg:h-auto items-center justify-center gap-2 rounded-full border-2 px-5 lg:px-4 xl:px-5 text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${lost ? 'border-[#991b1b] text-[#991b1b] hover:bg-[#991b1b]/5' : 'border-[#0f5a2c] text-[#0f5a2c] hover:bg-[#0f5a2c]/5'} dark:border-border dark:text-foreground`}
+        >
+          <Reset className="h-3.5 w-3.5" aria-hidden="true" />
+          {/* 1024-1279px: icon only, so the four dropdowns keep their room */}
+          <span className="lg:hidden xl:inline">{t('browse.resetFilters')}</span>
         </button>
       </div>
-
-      {/* ===== DESKTOP FILTER BAR ===== */}
-      <div className="browse-desktop-filters hidden md:flex">
-        <FilterSection label={t('browse.status')}>
-          <SegmentedControl
-            options={statusOptions}
-            value={status}
-            onChange={setStatus}
-          />
-        </FilterSection>
-
-        <div className="browse-filter-divider" />
-
-        <FilterSection label={t('browse.type')}>
-          <SegmentedControl
-            options={[
-              { key: 'all', label: t('browse.all'), icon: <PawPrint className="w-3.5 h-3.5" /> },
-              { key: 'dog', label: t('browse.dogs'), icon: <Dog className="w-3.5 h-3.5" /> },
-              { key: 'cat', label: t('browse.cats'), icon: <Cat className="w-3.5 h-3.5" /> },
-            ]}
-            value={type}
-            onChange={onTypeChange}
-          />
-        </FilterSection>
-
-        <div className="browse-filter-divider" />
-
-        <FilterSection label={t('browse.gender')}>
-          <SegmentedControl
-            options={[
-              { key: 'all', label: t('browse.any') },
-              { key: 'male', label: t('browse.male'), icon: <Mars className="w-3.5 h-3.5" /> },
-              { key: 'female', label: t('browse.female'), icon: <Venus className="w-3.5 h-3.5" /> },
-            ]}
-            value={gender}
-            onChange={setGender}
-          />
-        </FilterSection>
-
-        {activeFilterCount > 0 && (
-          <button className="browse-clear-all" onClick={clearAllFilters}>
-            <X className="w-3 h-3" />
-            {t('browse.clear')}
-          </button>
-        )}
-      </div>
-
-      {/* ===== MOBILE FILTER PANEL (Slide-down) ===== */}
-      <AnimatePresence>
-        {showMobileFilters && (
-          <motion.div
-            className="browse-mobile-filters md:hidden"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-          >
-            <div className="browse-mobile-filters-inner">
-              <FilterSection label={t('browse.status')}>
-                <SegmentedControl
-                  options={statusOptions}
-                  value={status}
-                  onChange={setStatus}
-                />
-              </FilterSection>
-
-              <FilterSection label={t('browse.type')}>
-                <SegmentedControl
-                  options={[
-                    { key: 'all', label: t('browse.all'), icon: <PawPrint className="w-3.5 h-3.5" /> },
-                    { key: 'dog', label: t('browse.dogs'), icon: <Dog className="w-3.5 h-3.5" /> },
-                    { key: 'cat', label: t('browse.cats'), icon: <Cat className="w-3.5 h-3.5" /> },
-                  ]}
-                  value={type}
-                  onChange={onTypeChange}
-                />
-              </FilterSection>
-
-              <FilterSection label={t('browse.gender')}>
-                <SegmentedControl
-                  options={[
-                    { key: 'all', label: t('browse.any') },
-                    { key: 'male', label: t('browse.male'), icon: <Mars className="w-3.5 h-3.5" /> },
-                    { key: 'female', label: t('browse.female'), icon: <Venus className="w-3.5 h-3.5" /> },
-                  ]}
-                  value={gender}
-                  onChange={setGender}
-                />
-              </FilterSection>
-
-              {activeFilterCount > 0 && (
-                <button className="browse-clear-all mobile" onClick={clearAllFilters}>
-                  <X className="w-3 h-3" />
-                  {t('browse.clearAll')}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ===== ACTIVE FILTER TAGS (mobile — shown when panel closed) ===== */}
-      {!showMobileFilters && (status !== 'waiting' || (!typeLocked && type !== 'all') || gender !== 'all') && (
-        <div className="browse-active-tags md:hidden">
-          {status !== 'waiting' && (
-            <span className="browse-tag">
-              {status === 'adopted' ? (postType === 'lost' ? t('browse.reunited') : t('browse.adopted')) : t('browse.all')}
-              <button onClick={() => setStatus('waiting')}><X className="w-2.5 h-2.5" /></button>
-            </span>
-          )}
-          {!typeLocked && type !== 'all' && (
-            <span className="browse-tag">
-              {type === 'dog' ? t('browse.dogs') : t('browse.cats')}
-              <button onClick={() => setTypeState('all')}><X className="w-2.5 h-2.5" /></button>
-            </span>
-          )}
-          {gender !== 'all' && (
-            <span className="browse-tag">
-              {gender === 'male' ? t('browse.male') : t('browse.female')}
-              <button onClick={() => setGender('all')}><X className="w-2.5 h-2.5" /></button>
-            </span>
-          )}
-        </div>
-      )}
 
       {/* Results count */}
       {!isLoading && animals && (
@@ -428,13 +321,13 @@ function BrowseView({ page }: { page: BrowsePage }) {
 
       {/* Results grid */}
       {isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
-          {[...Array(8)].map((_, i) => (
-            <div key={i} className="aspect-[3/4] bg-muted animate-pulse rounded-2xl" />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-3 xl:gap-4">
+          {[...Array(10)].map((_, i) => (
+            <div key={i} className="aspect-[3/5] bg-muted animate-pulse rounded-[20px]" />
           ))}
         </div>
       ) : animals && animals.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 contain-layout">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-3 xl:gap-4 contain-layout">
           {animals.map((animal, i) => (
             <motion.div
               key={animal.id}
@@ -457,5 +350,29 @@ function BrowseView({ page }: { page: BrowsePage }) {
 
       <ExploreLinks page={page} />
     </div>
+  );
+}
+
+function TabLink({ to, active, tone, icon: Icon, label, shortLabel }: { to: string; active: boolean; tone: 'green' | 'red'; icon: React.ComponentType<{ className?: string }>; label: string; shortLabel: string }) {
+  const activeClass = tone === 'red' ? 'bg-rose-50 text-[#991b1b] dark:bg-rose-500/10 dark:text-red-400' : 'bg-[#e6f4ea] text-[#0f5a2c] dark:bg-emerald-500/10 dark:text-emerald-400';
+  const barClass = tone === 'red' ? 'bg-[#991b1b]' : 'bg-[#0f5a2c]';
+  return (
+    <Link
+      to={to}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex-1 sm:flex-none min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-t-2xl px-2 sm:px-5 h-11 text-[13px] sm:text-sm font-bold transition-colors ${active ? activeClass : 'bg-muted/60 text-muted-foreground hover:text-foreground'}`}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate sm:hidden">{shortLabel}</span>
+      <span className="truncate hidden sm:inline">{label}</span>
+      {active && (
+        <motion.span
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.2 }}
+          className={`absolute -bottom-px inset-x-3 h-1 rounded-full origin-left ${barClass}`}
+        />
+      )}
+    </Link>
   );
 }
