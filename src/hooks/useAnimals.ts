@@ -159,8 +159,11 @@ export function useAnimal(id: string) {
         .from('animals')
         .select('*, reaction_count:animal_reactions(count), comment_count:animal_comments(count)')
         .eq('id', id)
-        .single();
+        // maybeSingle: a missing/deleted post is "no data", not an error. With .single() it
+        // was a 406 error that React Query retried 3 times (~8s) before showing "not found".
+        .maybeSingle();
       if (error) throw error;
+      if (!data) return null;
 
       const animal = data as Record<string, any>;
       return {
@@ -170,6 +173,36 @@ export function useAnimal(id: string) {
       } as Animal;
     },
     enabled: !!id,
+  });
+}
+
+/**
+ * Pets similar to `animal` for the detail page: same type (dog/cat) and post type
+ * (adopt/lost), not yet adopted/reunited, newest first, with ones from the same
+ * location moved to the front.
+ */
+export function useRelatedAnimals(animal: Pick<Animal, 'id' | 'type' | 'post_type' | 'location_name'> | undefined, limit = 12) {
+  return useQuery({
+    queryKey: ['animals', 'related', animal?.id, limit],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('animals')
+        .select('id, created_at, type, gender, photo_url, location_name, description, is_adopted, post_type')
+        .eq('type', animal!.type)
+        .eq('post_type', animal!.post_type)
+        .eq('is_adopted', false)
+        .neq('id', animal!.id)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+
+      const place = animal!.location_name.trim().toLowerCase();
+      const rows = (data ?? []) as Pick<Animal, 'id' | 'created_at' | 'type' | 'gender' | 'photo_url' | 'location_name' | 'description' | 'is_adopted' | 'post_type'>[];
+      const sameArea = rows.filter(a => a.location_name.trim().toLowerCase() === place);
+      return [...sameArea, ...rows.filter(a => !sameArea.includes(a))];
+    },
+    enabled: !!animal,
+    staleTime: 60 * 1000,
   });
 }
 

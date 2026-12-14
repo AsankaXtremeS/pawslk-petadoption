@@ -33,7 +33,13 @@
     "home": "මුල් පිටුව",
     "browse": "සතුන් බලන්න",
     "addNew": "අලුතින් එක්කරන්න",
-    "stats": "දත්ත"
+    "stats": "දත්ත",
+    "adopt": "හදාගන්න",
+    "lostPets": "නැතිවූ සතුන්",
+    "lost": "නැතිවූ",
+    "about": "අප ගැන",
+    "postPet": "සතෙකු පළ කරන්න",
+    "login": "ඇතුල් වන්න"
   },
   "footer": {
     "tagline": "ශ්‍රී ලංකාවේ අතරමං වූ සතුන්ට ආදරණීය නිවහනක් සොයා ගැනීමට උපකාරී වෙමු.",
@@ -125,6 +131,15 @@
     "language": "භාෂාව"
   },
   "home": {
+    "actions": {
+      "adoptTitle": "සතෙකු හදාගන්න",
+      "waitingCount": "{{count}}ක් බලා සිටී",
+      "petsWaiting": "සතුන් බලා සිටී",
+      "reportTitle": "අසරණ සතෙකු වාර්තා කරන්න",
+      "reportDesc": "නිවසක් සොයා දෙන්න",
+      "lostTitle": "මගේ සතා නැතිවුණා",
+      "lostDesc": "අවට අයට දන්වන්න"
+    },
     "heroBadge": "ශ්‍රී ලංකාවේ අතරමං වූ සතුන් බේරා ගැනීම",
     "heroTitle": "සෑම අසරණ ජීවිතයකටම",
     "heroTitleGradient": "ආදරණීය නිවහනක්",
@@ -133,6 +148,8 @@
     "addNewBtn": "එක් කරන්න",
     "stats": {
       "saved": "බේරාගත්",
+      "lost": "නැතිවූ",
+      "users": "පරිශීලකයින්",
       "waiting": "බලා සිටින",
       "waitingTitle": "නිවහනක් සොයන සුරතලුන්",
       "rescuers": "බේරාගන්නන්"
@@ -141,7 +158,11 @@
       "title": "මෑතකදී වාර්තා වූ",
       "subtitle": "මෙම සතුන්ට ඔබගේ උදව් අවශ්‍යයි",
       "viewAll": "සියල්ල බලන්න",
-      "empty": "තවමත් කිසිදු සතෙකු වාර්තා වී නොමැත"
+      "empty": "තවමත් කිසිදු සතෙකු වාර්තා වී නොමැත",
+      "available": "ලබා ගත හැක",
+      "viewDetails": "විස්තර",
+      "call": "අමතන්න",
+      "details": "විස්තර"
     },
     "about": {
       "badge": "PawConnect ගැන",
@@ -240,7 +261,23 @@
     "lostDistrictTitle": "{{district}} හි නැතිවූ සහ සොයාගත් සුරතල් සතුන්",
     "lostDistrictSubtitle": "{{district}} දිස්ත්‍රික්කයෙන් නැතිවූ සුරතල් සතුන් පිළිබඳ දැනුම්දීම්. මෙම සතුන්ගෙන් කෙනෙකු දුටුවාද? හිමිකරු සමඟ සෘජුවම සම්බන්ධ වන්න.",
     "lostByDistrict": "දිස්ත්‍රික්කය අනුව නැතිවූ සතුන්",
-    "reportCta": "අතරමං වූ හෝ නැතිවූ සතෙකු ගැන වාර්තා කරන්න"
+    "reportCta": "අතරමං වූ හෝ නැතිවූ සතෙකු ගැන වාර්තා කරන්න",
+    "tabAvailable": "ලබා ගත හැකි සතුන්",
+    "tabLostFound": "නැතිවූ සහ හමුවූ",
+    "searchButton": "සොයන්න",
+    "petType": "සත්ව වර්ගය",
+    "allPets": "සියලු සතුන්",
+    "allStatus": "සියලු තත්ත්ව",
+    "location": "ස්ථානය",
+    "allLocations": "සියලු ස්ථාන",
+    "timePeriod": "කාල සීමාව",
+    "anyTime": "ඕනෑම කාලයක්",
+    "last7": "පසුගිය දින 7",
+    "last30": "පසුගිය දින 30",
+    "last90": "පසුගිය මාස 3",
+    "resetFilters": "පෙරහන් ඉවත් කරන්න",
+    "tabAvailableShort": "ලබා ගත හැකි",
+    "tabLostFoundShort": "නැතිවූ සහ හමුවූ"
   },
   "report": {
     "title": "අසරණ වූ සතෙකු වාර්තා කරන්න",
@@ -436,7 +473,27 @@
     "confirmUndoReunitedTitle": "නැතිවූ ලැයිස්තුවට නැවත ගෙන එන්නද?",
     "confirmUndoReunitedDesc": "මෙය සතා නැවත ප්‍රධාන දසුනට ගෙන ගොස් තවමත් අතුරුදහන් ලෙස සලකුණු කරයි.",
     "yesUndoReunited": "ඔව්, අවලංගු කරන්න",
-    "photo": "ඡායාරූපය"
+    "photo": "ඡායාරූපය",
+    "prevPhoto": "පෙර ඡායාරූපය",
+    "nextPhoto": "ඊළඟ ඡායාරූපය",
+    "whatsapp": "WhatsApp",
+    "whatsappMessage": "ආයුබෝවන්! මම PawConnect හි ඔබගේ පළ කිරීම දුටුවා: {{title}}. තවමත් ලබා ගත හැකිද? {{url}}",
+    "postedOn": "{{date}} පළ කළා",
+    "postedBy": "{{name}} විසින්",
+    "relatedTitle": "සමාන සතුන්",
+    "relatedSubtitle": "ඔබ මෙම සතුන් ගැනත් උනන්දු විය හැක",
+    "relatedPrev": "පෙර සතුන්",
+    "relatedNext": "තවත් සතුන්",
+    "relatedEmpty": "දැනට සමාන සතුන් නොමැත.",
+    "aboutHer": "ඇය ගැන",
+    "aboutHim": "ඔහු ගැන",
+    "tileAnimal": "සතා",
+    "tileSex": "ලිංගය",
+    "tileStatus": "තත්ත්වය",
+    "safetyTitle": "හදාගැනීම නොමිලේ.",
+    "safetyText": "හමුවීමට පෙර කිසිවිටෙක මුදල් යවන්න එපා. ආරක්ෂිත ස්ථානයක හමුවී පළමුව සතා බලන්න.",
+    "lostSafetyTitle": "ප්‍රවේශම් වන්න.",
+    "lostSafetyText": "ඔබගේ සතා හමු වූ බව කියන කිසිවෙකුට, සතා ඔබම දකින තුරු මුදල් යවන්න එපා."
   },
   "notifications": {
     "title": "දැනුම්දීම්",

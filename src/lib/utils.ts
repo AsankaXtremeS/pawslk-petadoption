@@ -11,6 +11,13 @@ export function formatPhone(num: string | null | undefined): string | null {
   return num.startsWith('+') ? num : `+${num}`;
 }
 
+/** WhatsApp chat link for a stored phone number, with a message ready to send. */
+export function whatsappUrl(num: string | null | undefined, message: string): string | null {
+  const digits = (num ?? '').replace(/\D/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
 /**
  * Turn a `?redirect=` value into a safe in-app path.
  * Only same-site paths like "/animals/123" are allowed; anything that could

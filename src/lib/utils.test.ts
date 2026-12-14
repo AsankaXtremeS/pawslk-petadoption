@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { safeRedirect } from './utils';
+import { safeRedirect, whatsappUrl } from './utils';
 
 describe('safeRedirect', () => {
   it('keeps normal in-app paths', () => {
@@ -22,5 +22,17 @@ describe('safeRedirect', () => {
 
   it('handles malformed encoding', () => {
     expect(safeRedirect('%E0%A4%A')).toBe('/');
+  });
+});
+
+describe('whatsappUrl', () => {
+  it('builds a wa.me link from a stored number with the message encoded', () => {
+    expect(whatsappUrl('94771234567', 'Hi there & hello')).toBe('https://wa.me/94771234567?text=Hi%20there%20%26%20hello');
+    expect(whatsappUrl('+94 77 123 4567', 'x')).toBe('https://wa.me/94771234567?text=x');
+  });
+
+  it('returns null when there is no number', () => {
+    expect(whatsappUrl(null, 'x')).toBeNull();
+    expect(whatsappUrl('', 'x')).toBeNull();
   });
 });

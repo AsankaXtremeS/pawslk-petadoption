@@ -33,7 +33,13 @@
     "home": "Home",
     "browse": "Browse",
     "addNew": "Add New",
-    "stats": "Stats"
+    "stats": "Stats",
+    "adopt": "Adopt",
+    "lostPets": "Lost pets",
+    "lost": "Lost",
+    "about": "About",
+    "postPet": "Post a pet",
+    "login": "Log in"
   },
   "footer": {
     "tagline": "Helping Sri Lanka's stray animals find loving homes.",
@@ -125,6 +131,15 @@
     "language": "Language"
   },
   "home": {
+    "actions": {
+      "adoptTitle": "Adopt a pet",
+      "waitingCount": "{{count}} waiting",
+      "petsWaiting": "Pets waiting",
+      "reportTitle": "Report a stray",
+      "reportDesc": "Find it a home",
+      "lostTitle": "Lost my pet",
+      "lostDesc": "Alert people nearby"
+    },
     "heroBadge": "Rescuing Sri Lanka's Strays",
     "heroTitle": "Every Life",
     "heroTitleGradient": "Deserves a Home",
@@ -133,6 +148,8 @@
     "addNewBtn": "Add New",
     "stats": {
       "saved": "Saved",
+      "lost": "Lost",
+      "users": "Users",
       "waiting": "Waiting",
       "waitingTitle": "Animals Waiting for Homes",
       "rescuers": "Rescuers"
@@ -141,7 +158,11 @@
       "title": "Recently Reported",
       "subtitle": "These furry friends need your help",
       "viewAll": "View all",
-      "empty": "No animals reported yet"
+      "empty": "No animals reported yet",
+      "available": "Available",
+      "viewDetails": "View Details",
+      "call": "Call",
+      "details": "Details"
     },
     "about": {
       "badge": "About PawConnect",
@@ -240,7 +261,23 @@
     "lostDistrictTitle": "Lost & Found Pets in {{district}}",
     "lostDistrictSubtitle": "Lost pet alerts from {{district}} District. Seen one of these pets? Contact the owner directly.",
     "lostByDistrict": "Lost pets by district",
-    "reportCta": "Report a stray or lost pet"
+    "reportCta": "Report a stray or lost pet",
+    "tabAvailable": "Available Pets",
+    "tabLostFound": "Lost & Found",
+    "searchButton": "Search",
+    "petType": "Pet Type",
+    "allPets": "All Pets",
+    "allStatus": "All Status",
+    "location": "Location",
+    "allLocations": "All Locations",
+    "timePeriod": "Time Period",
+    "anyTime": "Any Time",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "last90": "Last 3 months",
+    "resetFilters": "Reset Filters",
+    "tabAvailableShort": "Available",
+    "tabLostFoundShort": "Lost & Found"
   },
   "report": {
     "title": "Report a Stray",
@@ -436,7 +473,27 @@
     "confirmUndoReunitedTitle": "Bring back to lost list?",
     "confirmUndoReunitedDesc": "This will move the pet back to the main view and mark it as still missing.",
     "yesUndoReunited": "Yes, Undo Reunited",
-    "photo": "Photo"
+    "photo": "Photo",
+    "prevPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "whatsapp": "WhatsApp",
+    "whatsappMessage": "Hi! I saw your post on PawConnect: {{title}}. Is it still available? {{url}}",
+    "postedOn": "Posted {{date}}",
+    "postedBy": "By {{name}}",
+    "relatedTitle": "Related Pets",
+    "relatedSubtitle": "You might also be interested in these pets",
+    "relatedPrev": "Previous pets",
+    "relatedNext": "More pets",
+    "relatedEmpty": "No similar pets right now.",
+    "aboutHer": "About her",
+    "aboutHim": "About him",
+    "tileAnimal": "Animal",
+    "tileSex": "Sex",
+    "tileStatus": "Status",
+    "safetyTitle": "Adoption is free.",
+    "safetyText": "Never send money before meeting. Meet in a safe place and see the pet first.",
+    "lostSafetyTitle": "Stay safe.",
+    "lostSafetyText": "Never send money to anyone who says they found your pet until you have seen the pet yourself."
   },
   "notifications": {
     "title": "Notifications",
