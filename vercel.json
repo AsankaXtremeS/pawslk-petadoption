@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/(Hero.webp|og-image.jpg|favicon.png|favicon.svg|site.webmanifest)",
+      "source": "/(Hero.webp|og-image.jpg|favicon.png|favicon.svg|favicon-48.png|icon-192.png|icon-512.png|apple-touch-icon.png|site.webmanifest)",
       "headers": [
         {
           "key": "Cache-Control",

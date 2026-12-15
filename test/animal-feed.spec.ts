@@ -13,8 +13,10 @@ test.describe('Animal Feed', () => {
     await page.waitForSelector('text=Colombo', { timeout: 15000 });
     await expect(page.locator('text=Colombo').first()).toBeVisible();
     
-    // Check for Dog filter
-    await page.click('button:has-text("Dogs")');
+    // Pet Type filter: on /animals picking "Dogs" opens the dogs page
+    await page.getByRole('button', { name: /Pet Type/ }).click();
+    await page.getByRole('option', { name: 'Dogs' }).click();
+    await page.waitForURL('**/adopt/dogs');
     await expect(page.locator('text=Colombo').first()).toBeVisible();
   });
 

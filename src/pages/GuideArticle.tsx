@@ -43,7 +43,7 @@ export default function GuideArticle() {
     mainEntityOfPage: absoluteUrl(path),
     image: `${SITE_URL}/og-image.jpg`,
     author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/favicon.png` } },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png` } },
   };
 
   return (

@@ -264,7 +264,8 @@ test.describe('Auth pages follow the selected language', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 
     await page.goto('/login?lang=en');
-    await page.click('button:has-text("EN")');
+    // Language switcher (shows the current language's own name)
+    await page.locator('button[aria-haspopup="true"]:visible').click();
     await page.click('text=සිංහල');
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'si');
@@ -277,7 +278,7 @@ test.describe('Auth pages follow the selected language', () => {
     await expect(page.getByText('Invalid password')).toHaveCount(0);
 
     // Switching language afterwards re-translates the error that is already shown
-    await page.click('button:has-text("SI")');
+    await page.locator('button[aria-haspopup="true"]:visible').click();
     await page.click('text=தமிழ்');
     await expect(page.locator('.rf-error')).toHaveText('கடவுச்சொல் தவறானது. மீண்டும் முயற்சிக்கவும்.');
   });
