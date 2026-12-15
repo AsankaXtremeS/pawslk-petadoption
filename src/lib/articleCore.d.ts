@@ -34,5 +34,8 @@ export function articleThumbUrl(url: string | null | undefined): string | undefi
 export function getArticleMeta(a: Article | null | undefined, slug: string, lang?: ArticleLang | string): PageMeta;
 export function articleJsonLd(a: Article, lang?: ArticleLang | string): Record<string, unknown>;
 export function jsonLdScript(data: unknown): string;
-export function articlePageBody(a: Article, lang?: ArticleLang | string): string;
+export function articlePageBody(a: Article, lang?: ArticleLang | string, related?: Partial<Article>[]): string;
+export function readingMinutes(body: string | null | undefined): number;
+export interface RelatedArticle { key: string; path: string; lang: ArticleLang; title?: string; description?: string; thumb?: string }
+export function relatedArticles(list: Partial<Article>[] | null | undefined, currentSlug: string, lang?: ArticleLang | string, limit?: number): RelatedArticle[];
 export function articleDataScript(a: Article): string;

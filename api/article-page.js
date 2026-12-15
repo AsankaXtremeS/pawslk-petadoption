@@ -38,6 +38,23 @@ async function fetchArticle(slug) {
   return rows[0] ?? null;
 }
 
+// Other published articles for the "Related articles" links (no bodies except the
+// translations' presence, which articleLangs needs). Optional: [] on any error.
+async function fetchRelated(slug) {
+  try {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const apiKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const cols = 'id,slug,title_en,description_en,title_si,description_si,body_si,title_ta,description_ta,body_ta,cover_url';
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/articles?published=eq.true&slug=neq.${encodeURIComponent(slug)}&select=${cols}&order=published_at.desc&limit=6`,
+      { headers: { apikey: apiKey } },
+    );
+    return res.ok ? await res.json() : [];
+  } catch {
+    return [];
+  }
+}
+
 const htmlResponse = (body, status, cacheControl) =>
   new Response(body, {
     status,
@@ -64,10 +81,10 @@ export async function GET(request) {
   if (!SLUG_RE.test(slug)) return notFound('public, s-maxage=3600');
 
   try {
-    const article = await fetchArticle(slug);
+    const [article, related] = await Promise.all([fetchArticle(slug), fetchRelated(slug)]);
     // Missing, unpublished, or not written in this language
     if (!article || !articleLangs(article).includes(lang)) return notFound('public, s-maxage=60');
-    const html = fillShellMain(injectMeta(shell, getArticleMeta(article, slug, lang)), articlePageBody(article, lang)).replace(
+    const html = fillShellMain(injectMeta(shell, getArticleMeta(article, slug, lang)), articlePageBody(article, lang, related)).replace(
       '</body>',
       `  ${articleDataScript(article)}\n  </body>`,
     );

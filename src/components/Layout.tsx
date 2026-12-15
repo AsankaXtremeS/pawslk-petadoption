@@ -99,8 +99,10 @@ export default function Layout() {
     // Guides and articles: light grey page behind white article cards
     <div className={`min-h-[100dvh] flex flex-col ${path.startsWith('/guides') ? 'bg-gray-100 dark:bg-background' : 'bg-background'}`}>
       {/* Desktop header — hidden on mobile */}
-      {/* Floating rounded bar */}
-      <header className="hidden md:block sticky top-3 z-50 px-4 mb-10">
+      {/* Floating rounded bar. Guides and articles: on a solid band, so text doesn't show around or through it while reading */}
+      <header
+        className={`hidden md:block sticky z-50 px-4 ${isGuidesPath(path) ? 'top-0 pt-3 pb-4 mb-6 bg-gray-100 dark:bg-background' : 'top-3 mb-10'}`}
+      >
         <nav className="container max-w-6xl flex items-center justify-between gap-4 h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full pl-4 lg:pl-5 pr-2 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5" aria-label="Main">
           <Link to="/" className="flex items-center gap-2 shrink-0 group transition-transform hover:scale-105 active:scale-95" aria-label="PawConnect home">
             <span className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-md group-hover:rotate-12 transition-all">
