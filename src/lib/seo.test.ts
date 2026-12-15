@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DISTRICTS, NOINDEX_META, NOT_FOUND_META, PAGE_META, findDistrict } from './seo';
-import { detailPhotoUrl, getAnimalMeta, injectMeta, socialImageUrl } from './seo-core.js';
+import { animalDataScript, animalPageBody, detailPhotoUrl, fillShellMain, getAnimalMeta, injectMeta, socialImageUrl } from './seo-core.js';
 import { getThumbnailUrl } from '@/utils/cloudinary';
 
 const root = resolve(__dirname, '../..');
@@ -108,5 +108,39 @@ describe('injectMeta', () => {
 
   it('leaves non-Cloudinary images alone', () => {
     expect(socialImageUrl('https://example.com/a.jpg')).toBe('https://example.com/a.jpg');
+  });
+});
+
+describe('pet page HTML (api/animal-page.js)', () => {
+  const pet = {
+    id: 'abc',
+    type: 'cat',
+    post_type: 'adopt',
+    is_adopted: false,
+    location_name: 'Kandy <b>',
+    description: 'Friendly & calm </script><script>alert(1)</script>',
+    photo_url: '["https://res.cloudinary.com/demo/image/upload/v1/cat.webp"]',
+  };
+
+  it('renders an escaped heading, status, photo and description', () => {
+    const body = animalPageBody(pet, 'abc');
+    expect(body).toContain('<h1');
+    expect(body).toContain('Cat for Adoption in Kandy &lt;b&gt;');
+    expect(body).toContain('Available · Kandy &lt;b&gt;, Sri Lanka');
+    expect(body).toContain('Friendly &amp; calm &lt;/script&gt;');
+    expect(body).not.toContain('<script>');
+    expect(body).toContain(`src="${getThumbnailUrl('https://res.cloudinary.com/demo/image/upload/v1/cat.webp', 1000)}"`);
+    expect(body).toContain('href="/adopt/cats"');
+  });
+
+  it('embeds the row as JSON that cannot close its script tag', () => {
+    const script = animalDataScript(pet);
+    expect(script).not.toContain('</script><script>');
+    const json = script.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
+    expect(JSON.parse(json).description).toBe(pet.description);
+  });
+
+  it('fills the empty <main> of the app shell', () => {
+    expect(fillShellMain(indexHtml, '<p>pet</p>')).toMatch(/<main[^>]*><p>pet<\/p><\/main>/);
   });
 });

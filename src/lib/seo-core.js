@@ -118,6 +118,47 @@ export function getAnimalMeta(animal, id) {
 }
 
 const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Id of the <script type="application/json"> that carries the pet row to the app (see useAnimal). */
+export const ANIMAL_DATA_ID = 'animal-data';
+
+/** Pet row embedded in the page so the app renders the full detail page on its first render. */
+export function animalDataScript(animal) {
+  const json = JSON.stringify(animal).replace(/</g, '\\u003c');
+  return `<script type="application/json" id="${ANIMAL_DATA_ID}">${json}</script>`;
+}
+
+/**
+ * Static content for /animals/:id, shown inside the app shell until the app
+ * renders (and read by crawlers that don't run JavaScript): photo, heading,
+ * status, place, description and a link to the listing page.
+ */
+export function animalPageBody(animal, id) {
+  const meta = getAnimalMeta(animal, id);
+  const heading = meta.title.replace(/ \| PawConnect$/, '');
+  const lost = animal.post_type === 'lost';
+  const status = animal.is_adopted ? (lost ? 'Reunited' : 'Adopted') : lost ? 'Lost' : 'Available';
+  const category = animalCategory(animal);
+  const photo = meta.preloadImage;
+  const description = animal.description?.trim();
+  return [
+    '<article class="container max-w-6xl px-4 pt-4 pb-10">',
+    photo
+      ? `<img src="${escapeAttr(photo)}" alt="${escapeAttr(heading)}" width="1000" height="1000" fetchpriority="high" class="w-full max-w-xl aspect-[6/5] sm:aspect-square object-cover rounded-[20px] md:rounded-3xl bg-muted">`
+      : '',
+    `<h1 class="mt-5 font-heading text-[22px] sm:text-3xl leading-tight font-extrabold text-[#13233f]">${escapeHtml(heading)}</h1>`,
+    `<p class="mt-2 text-sm font-bold text-muted-foreground">${status} · ${escapeHtml(animal.location_name)}, Sri Lanka</p>`,
+    description ? `<p class="mt-4 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-slate-700">${escapeHtml(description)}</p>` : '',
+    `<p class="mt-6"><a href="${category.path}" class="font-bold text-teal-700 underline">More ${escapeHtml(category.name.toLowerCase())}</a></p>`,
+    '</article>',
+  ].join('');
+}
+
+/** Puts `body` inside the app shell's empty <main> (see index.html). Unchanged if the shell has no <main>. */
+export function fillShellMain(html, body) {
+  return html.replace(/(<main\b[^>]*>)(<\/main>)/, (_, open, close) => open + body + close);
+}
 
 /** Id of the per-page JSON-LD <script>, shared with usePageMeta so client navigation replaces it. */
 export const PAGE_JSONLD_ID = 'ld-page';

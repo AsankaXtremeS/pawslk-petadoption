@@ -79,14 +79,15 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
   const heroStats: HeroStat[] = [
     {
       icon: HeartPulse,
-      value: stats?.waiting || 0,
+      // '–' while loading (not 0): the prerendered HTML is what search engines read
+      value: stats?.waiting ?? '–',
       label: t('home.stats.waiting') || "Waiting",
       iconClass: 'bg-[#ccfbf1]/20 text-[#ccfbf1]',
       desktopLabelClass: 'text-[#a7f3d0]',
     },
     {
       icon: ExclamationCircle,
-      value: lostCount || 0,
+      value: lostCount ?? '–',
       label: t('home.stats.lost'),
       iconClass: 'bg-[#fef3c7]/20 text-[#fef3c7]',
       desktopLabelClass: 'text-[#fef3c7]',

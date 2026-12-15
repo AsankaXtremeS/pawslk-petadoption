@@ -2,22 +2,26 @@
 //
 // WhatsApp, Facebook and other link-preview bots don't run JavaScript, so the
 // plain SPA shell would show the homepage title and image for every shared
-// pet. This returns the same app shell with that pet's title, description,
-// photo, canonical URL and breadcrumb data baked in, and a real 404 status for
-// listings that don't exist. The React app then boots on top as usual.
+// pet. This returns the app shell with that pet's title, description, photo,
+// canonical URL and breadcrumb data baked in, a real 404 status for listings
+// that don't exist, the pet's photo/heading/description as static HTML (for
+// crawlers, and for visitors until the JS loads), and the pet row as JSON so the
+// app renders the full page on its first render (see useAnimal).
 
-import { getAnimalMeta, injectMeta } from '../src/lib/seo-core.js';
+import { animalDataScript, animalPageBody, fillShellMain, getAnimalMeta, injectMeta } from '../src/lib/seo-core.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The built index.html, fetched once per function instance. Each deployment has
-// its own instances, so this never serves a shell from an older deploy.
+// The built app shell (dist/app-shell.html, written by scripts/prerender.mjs:
+// index.html without any page content), fetched once per function instance.
+// Not "/": that is now the prerendered home page. Each deployment has its own
+// instances, so this never serves a shell from an older deploy.
 let shellCache = null;
 
 async function getShell(origin, cookie) {
   if (shellCache) return shellCache;
   // Forward the visitor's cookie so this also works on protected preview deployments.
-  const res = await fetch(`${origin}/`, { headers: cookie ? { cookie } : {} });
+  const res = await fetch(`${origin}/app-shell`, { headers: cookie ? { cookie } : {} });
   if (!res.ok) throw new Error(`App shell responded ${res.status}`);
   shellCache = await res.text();
   return shellCache;
@@ -27,13 +31,26 @@ async function fetchAnimal(id) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const apiKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !apiKey) throw new Error('Supabase env vars are not configured');
-  const res = await fetch(
-    `${supabaseUrl}/rest/v1/animals?id=eq.${id}&select=id,type,post_type,is_adopted,location_name,description,photo_url&limit=1`,
-    { headers: { apikey: apiKey } },
-  );
+  // Same columns as useAnimal() in src/hooks/useAnimals.ts, so the row can be handed to the app as-is
+  const select = encodeURIComponent('*,reaction_count:animal_reactions(count),comment_count:animal_comments(count)');
+  const res = await fetch(`${supabaseUrl}/rest/v1/animals?id=eq.${id}&select=${select}&limit=1`, {
+    headers: { apikey: apiKey },
+  });
   if (!res.ok) throw new Error(`Supabase responded ${res.status}`);
   const rows = await res.json();
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    ...row,
+    reaction_count: row.reaction_count?.[0]?.count || 0,
+    comment_count: row.comment_count?.[0]?.count || 0,
+  };
+}
+
+/** Pet page HTML: meta tags, the static pet content in <main>, and the row for the app. */
+function animalPage(shell, animal, id) {
+  const html = fillShellMain(injectMeta(shell, getAnimalMeta(animal, id)), animalPageBody(animal, id));
+  return html.replace('</body>', `  ${animalDataScript(animal)}\n  </body>`);
 }
 
 const htmlResponse = (body, status, cacheControl) =>
@@ -68,7 +85,7 @@ export async function GET(request) {
     }
     // Short CDN cache: adoption status and descriptions change.
     return htmlResponse(
-      injectMeta(shell, getAnimalMeta(animal, id)),
+      animalPage(shell, animal, id),
       200,
       'public, s-maxage=300, stale-while-revalidate=3600',
     );

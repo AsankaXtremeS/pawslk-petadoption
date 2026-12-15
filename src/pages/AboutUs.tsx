@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { FaPaw as PawPrint, FaHeart as Heart, FaShieldAlt as Shield, FaGlobeAsia as Globe } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -37,31 +36,24 @@ export default function AboutUs() {
 
         {/* Compact Hero Section */}
         <section className="text-center space-y-4">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"
+          <div
+            className="motion-safe:animate-page-in w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"
           >
             <PawPrint className="text-3xl text-primary" />
-          </motion.div>
+          </div>
           <div className="space-y-2">
-            <motion.h1 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-3xl md:text-4xl font-heading font-bold tracking-tight text-foreground"
+            <h1
+              className="motion-safe:animate-page-in text-3xl md:text-4xl font-heading font-bold tracking-tight text-foreground"
             >
               About <span className="text-primary italic">PawConnect</span>
-            </motion.h1>
-            <motion.p 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto"
+            </h1>
+            <p
+              className="motion-safe:animate-page-in text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto"
             >
               PawConnect (pawconnect.lk) is Sri Lanka's leading community-driven platform
               for pet adoption, stray animal rescue, and rehoming — giving every stray 
               a second chance through transparent reporting and compassionate adoption.
-            </motion.p>
+            </p>
           </div>
         </section>
 
@@ -69,9 +61,8 @@ export default function AboutUs() {
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           {/* Mission & Commitment */}
           <div className="space-y-6">
-            <motion.div 
-              whileHover={{ x: 5 }}
-              className="p-6 bg-card border rounded-2xl shadow-sm space-y-3"
+            <div
+              className="motion-safe:animate-page-in p-6 bg-card border rounded-2xl shadow-sm space-y-3 transition-transform duration-200 hover:translate-x-[5px]"
             >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
@@ -84,11 +75,10 @@ export default function AboutUs() {
                 between abandoned strays and forever homes across Sri Lanka — from Colombo to 
                 Galle, Kandy to Jaffna. Paw Connect makes rescue accessible to everyone.
               </p>
-            </motion.div>
+            </div>
 
-            <motion.div 
-              whileHover={{ x: 5 }}
-              className="p-6 bg-card border rounded-2xl shadow-sm space-y-3"
+            <div
+              className="motion-safe:animate-page-in p-6 bg-card border rounded-2xl shadow-sm space-y-3 transition-transform duration-200 hover:translate-x-[5px]"
             >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center text-indigo-500">
@@ -101,7 +91,7 @@ export default function AboutUs() {
                 We ensure every report has a trace and every adoption is handled with care. 
                 Available in English, Sinhala, and Tamil on pawconnect.lk.
               </p>
-            </motion.div>
+            </div>
           </div>
 
           {/* Context Section */}

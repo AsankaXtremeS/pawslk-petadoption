@@ -1,0 +1,47 @@
+// Build step 3 of 3 (see "build" in package.json):
+//   1. vite build                     -> dist/ (client app + one HTML file per route, with meta tags)
+//   2. vite build --ssr ...           -> dist-ssr/entry-server.js
+//   3. node scripts/prerender.mjs     -> puts the rendered page into each public route's HTML
+//
+// Each public page then ships its real headings, text and links in the HTML, so
+// crawlers that don't run JavaScript can read it and visitors see the page
+// before the JS has loaded. main.tsx hydrates it.
+//
+// It also writes dist/app-shell.html (the plain static shell, no page content),
+// which api/animal-page.js uses as the template for /animals/:id.
+import { readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const dist = resolve('dist');
+const SHELL = /<!--app-shell-->[\s\S]*?<!--\/app-shell-->/;
+
+const { render, PAGE_META } = await import(pathToFileURL(resolve('dist-ssr/entry-server.js')).href);
+
+const fileFor = (route) => (route === '/' ? 'index.html' : `${route.slice(1)}.html`);
+
+async function prerender(route, file) {
+  const path = resolve(dist, file);
+  const html = await readFile(path, 'utf8');
+  if (!SHELL.test(html)) throw new Error(`prerender: app-shell markers not found in ${file}`);
+  const body = await render(route);
+  const out = html
+    .replace(SHELL, () => body)
+    // Tells main.tsx the root holds prerendered markup it can hydrate
+    .replace('<div id="root">', '<div id="root" data-ssr>');
+  await writeFile(path, out);
+  return body.length;
+}
+
+// Keep the empty shell before index.html is overwritten.
+const index = await readFile(resolve(dist, 'index.html'), 'utf8');
+if (!SHELL.test(index)) throw new Error('prerender: app-shell markers not found in index.html');
+await writeFile(resolve(dist, 'app-shell.html'), index);
+
+const routes = Object.keys(PAGE_META);
+let bytes = 0;
+for (const route of routes) bytes += await prerender(route, fileFor(route));
+bytes += await prerender('/404', '404.html');
+
+console.log(`prerender: ${routes.length + 1} pages (${Math.round(bytes / 1024)} KB of markup), plus app-shell.html`);
+process.exit(0);

@@ -1,7 +1,6 @@
 import { useAnimalStats } from '@/hooks/useAnimals';
 import { Badge } from '@/components/ui/badge';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { motion } from 'framer-motion';
 import { FaCat as Cat, FaCheckCircle as CheckCircle2, FaClock as Clock3, FaDog as Dog, FaMapMarkerAlt as MapPin, FaPaw as PawPrint, FaRegStar as Sparkles, FaChartLine as TrendingUp } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { getDateLocale } from '@/lib/utils';
@@ -67,19 +66,16 @@ export default function Dashboard() {
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {statCards.map((s, i) => (
-          <motion.div
+          <div
             key={s.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="bg-card rounded-2xl border p-4 flex flex-col items-center text-center"
+            className="motion-safe:animate-page-in bg-card rounded-2xl border p-4 flex flex-col items-center text-center"
           >
             <div className={`w-10 h-10 rounded-xl ${s.color} flex items-center justify-center mb-3`}>
               {s.icon}
             </div>
             <div className="text-2xl font-heading font-bold tabular-nums">{s.value}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
-          </motion.div>
+          </div>
         ))}
       </div>
 

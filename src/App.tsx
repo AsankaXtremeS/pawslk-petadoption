@@ -1,36 +1,63 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes, matchPath } from "react-router-dom";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import LoadingScreen from "@/components/LoadingScreen";
-
-// Lazy-loaded pages
-const Index = lazy(() => import("./pages/Index"));
-const BrowseAnimals = lazy(() => import("./pages/BrowseAnimals"));
-const AnimalDetail = lazy(() => import("./pages/AnimalDetail"));
-const ReportStray = lazy(() => import("./pages/ReportStray"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Profile = lazy(() => import("./pages/Profile"));
-const Notifications = lazy(() => import("./pages/Notifications"));
-const LoginPage = lazy(() => import("./pages/LoginPage"));
-const RegisterPage = lazy(() => import("./pages/RegisterPage"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const AboutUs = lazy(() => import("./pages/AboutUs"));
-const ContactUs = lazy(() => import("./pages/ContactUs"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-
+import { lazyPage } from "@/lib/lazyPage";
 import { UserProvider, useUser } from "@/contexts/UserContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-const queryClient = new QueryClient();
+// Lazy-loaded pages. lazyPage() adds preload(), used to load the current page
+// before the first render (see preloadRoute) and by the build-time prerender.
+const Index = lazyPage(() => import("./pages/Index"));
+const BrowseAnimals = lazyPage(() => import("./pages/BrowseAnimals"));
+const AnimalDetail = lazyPage(() => import("./pages/AnimalDetail"));
+const ReportStray = lazyPage(() => import("./pages/ReportStray"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Profile = lazyPage(() => import("./pages/Profile"));
+const Notifications = lazyPage(() => import("./pages/Notifications"));
+const LoginPage = lazyPage(() => import("./pages/LoginPage"));
+const RegisterPage = lazyPage(() => import("./pages/RegisterPage"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
+const AboutUs = lazyPage(() => import("./pages/AboutUs"));
+const ContactUs = lazyPage(() => import("./pages/ContactUs"));
+const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
 
-function AppContent() {
+/** Path patterns → page, in the same order as <AppRoutes>. Used only for preloading. */
+const ROUTE_PAGES: [string, { preload: () => Promise<unknown> }][] = [
+  ["/login", LoginPage],
+  ["/register", RegisterPage],
+  ["/reset-password", ResetPassword],
+  ["/", Index],
+  ["/animals", BrowseAnimals],
+  ["/animals/:id", AnimalDetail],
+  ["/adopt/:slug", BrowseAnimals],
+  ["/lost-pets", BrowseAnimals],
+  ["/lost-pets/:district", BrowseAnimals],
+  ["/dashboard", Dashboard],
+  ["/report", ReportStray],
+  ["/profile", Profile],
+  ["/notifications", Notifications],
+  ["/about", AboutUs],
+  ["/contact", ContactUs],
+  ["/privacy", PrivacyPolicy],
+];
+
+/** Loads the page component for `pathname` (and NotFound for unknown paths) so rendering it doesn't suspend. */
+export function preloadRoute(pathname: string): Promise<unknown> {
+  const match = ROUTE_PAGES.find(([pattern]) => matchPath(pattern, pathname));
+  const pages: { preload: () => Promise<unknown> }[] = [match ? match[1] : NotFound];
+  // Browse pages render NotFound for an unknown district slug
+  if (match?.[1] === BrowseAnimals) pages.push(NotFound);
+  return Promise.all(pages.map((p) => p.preload()));
+}
+
+function LanguageSync() {
   const { i18n } = useTranslation();
   const { user } = useUser();
 
@@ -52,80 +79,98 @@ function AppContent() {
     }
   }, [user?.language, i18n]);
 
+  return null;
+}
+
+/** The route tree, shared by the browser app and the build-time prerender (src/entry-server.tsx). */
+export function AppRoutes() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<LoadingScreen />}>
-        <Routes>
-          {/* Auth pages — rendered WITHOUT the main Layout (full-screen) */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
+        {/* Auth pages — rendered WITHOUT the main Layout (full-screen) */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Main app pages — rendered WITH the Layout (navbar, footer, bottom tabs).
-              Layout has its own Suspense around the page, so the header stays on screen while a page chunk loads. */}
-          <Route element={<Layout />}>
-            {/* Public routes — accessible to everyone */}
-            <Route path="/" element={<Index />} />
-            <Route path="/animals" element={<BrowseAnimals />} />
-            <Route path="/animals/:id" element={<AnimalDetail />} />
-            {/* SEO landing pages — all render the browse page with a preset view */}
-            <Route path="/adopt/dogs" element={<BrowseAnimals />} />
-            <Route path="/adopt/cats" element={<BrowseAnimals />} />
-            <Route path="/adopt/:district" element={<BrowseAnimals />} />
-            <Route path="/lost-pets" element={<BrowseAnimals />} />
-            <Route path="/lost-pets/:district" element={<BrowseAnimals />} />
-            <Route path="/dashboard" element={<Dashboard />} />
+        {/* Main app pages — rendered WITH the Layout (navbar, footer, bottom tabs).
+            Layout has its own Suspense around the page, so the header stays on screen while a page chunk loads. */}
+        <Route element={<Layout />}>
+          {/* Public routes — accessible to everyone */}
+          <Route path="/" element={<Index />} />
+          <Route path="/animals" element={<BrowseAnimals />} />
+          <Route path="/animals/:id" element={<AnimalDetail />} />
+          {/* SEO landing pages — all render the browse page with a preset view */}
+          <Route path="/adopt/dogs" element={<BrowseAnimals />} />
+          <Route path="/adopt/cats" element={<BrowseAnimals />} />
+          <Route path="/adopt/:district" element={<BrowseAnimals />} />
+          <Route path="/lost-pets" element={<BrowseAnimals />} />
+          <Route path="/lost-pets/:district" element={<BrowseAnimals />} />
+          <Route path="/dashboard" element={<Dashboard />} />
 
-            {/* Protected routes — require authentication */}
-            <Route
-              path="/report"
-              element={
-                <ProtectedRoute>
-                  <ReportStray />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              }
-            />
-            
-            <Route
-              path="/notifications"
-              element={
-                <ProtectedRoute>
-                  <Notifications />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Information Pages */}
-            <Route path="/about" element={<AboutUs />} />
-            <Route path="/contact" element={<ContactUs />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
+          {/* Protected routes — require authentication */}
+          <Route
+            path="/report"
+            element={
+              <ProtectedRoute>
+                <ReportStray />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
 
-            {/* Catch-all */}
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Information Pages */}
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/contact" element={<ContactUs />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+
+          {/* Catch-all */}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <Sonner />
-    <UserProvider>
-      <AppContent />
-      <Analytics />
-      <SpeedInsights />
-    </UserProvider>
-  </QueryClientProvider>
-);
+/** Providers shared by the browser app and the prerender. `router` wraps the routes. */
+export function AppProviders({ queryClient, children }: { queryClient: QueryClient; children: ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Sonner />
+      <UserProvider>
+        {children}
+        <Analytics />
+        <SpeedInsights />
+      </UserProvider>
+    </QueryClientProvider>
+  );
+}
+
+const App = () => {
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <AppProviders queryClient={queryClient}>
+      <BrowserRouter>
+        <LanguageSync />
+        <AppRoutes />
+      </BrowserRouter>
+    </AppProviders>
+  );
+};
 
 export default App;

@@ -39,7 +39,7 @@ function prerenderRouteMeta(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ isSsrBuild }) => ({
   server: {
     host: "::",
     port: 8080,
@@ -48,6 +48,10 @@ export default defineConfig(() => ({
     },
   },
   plugins: [react(), prerenderRouteMeta()],
+  ssr: {
+    // react-icons v4's ESM build uses directory imports that Node can't load, so bundle it into the SSR build
+    noExternal: ["react-icons"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -55,9 +59,11 @@ export default defineConfig(() => ({
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@tanstack/react-query", "@tanstack/query-core"],
   },
   build: {
+    // The SSR build (src/entry-server.tsx, used by scripts/prerender.mjs) only needs the JS
+    copyPublicDir: !isSsrBuild,
     rollupOptions: {
       output: {
-        manualChunks: {
+        manualChunks: isSsrBuild ? undefined : {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           // framer-motion and Radix are left to Rollup's automatic splitting: they are only
           // used by lazily loaded pages/components, so they must not be preloaded on first paint.

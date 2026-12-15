@@ -50,3 +50,7 @@ export function pageJsonLdScript(crumbs: Crumb[]): string;
 export function animalCategory(animal: Pick<AnimalSeoFields, 'type' | 'post_type'>): Crumb;
 export function getAnimalMeta(animal: AnimalSeoFields | null | undefined, id: string): PageMeta;
 export function injectMeta(html: string, meta: PageMeta): string;
+export const ANIMAL_DATA_ID: string;
+export function animalDataScript(animal: unknown): string;
+export function animalPageBody(animal: AnimalSeoFields, id: string): string;
+export function fillShellMain(html: string, body: string): string;

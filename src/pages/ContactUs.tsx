@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { FaPhoneAlt as Phone, FaEnvelope as Envelope, FaMapMarkerAlt as MapMarker, FaPaw as PawPrint } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { CONTACT } from '@/lib/constants';
@@ -98,42 +97,32 @@ export default function ContactUs() {
         
         {/* Header - Streamlined */}
         <section className="text-center space-y-3">
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest"
+          <div
+            className="motion-safe:animate-page-in inline-flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-widest"
           >
             <PawPrint className="text-[10px]" />
             <span>Get in Touch</span>
-          </motion.div>
-          <motion.h1 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl md:text-4xl font-heading font-bold text-foreground"
+          </div>
+          <h1
+            className="motion-safe:animate-page-in text-3xl md:text-4xl font-heading font-bold text-foreground"
           >
             Contact <span className="text-primary italic">PawConnect</span>
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-base text-muted-foreground max-w-lg mx-auto"
+          </h1>
+          <p
+            className="motion-safe:animate-page-in text-base text-muted-foreground max-w-lg mx-auto"
           >
             Have questions about a stray animal or the PawConnect pet platform? 
             Reach out directly through the channels below. We're here to help at pawconnect.lk.
-          </motion.p>
+          </p>
         </section>
 
         {/* Contact Grid - Compact */}
         <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {contactInfo.map((info, idx) => (
-            <motion.a
+            <a
               key={idx}
               href={info.href}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * idx }}
-              whileHover={{ y: -5, scale: 1.01 }}
-              className="group p-6 bg-card border rounded-[1.5rem] shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col items-center text-center space-y-4"
+              className="motion-safe:animate-page-in group p-6 bg-card border rounded-[1.5rem] shadow-sm hover:shadow-lg hover:-translate-y-[5px] hover:scale-[1.01] transition-all duration-300 flex flex-col items-center text-center space-y-4"
             >
               <div className={`w-12 h-12 ${info.color} rounded-xl flex items-center justify-center transition-transform group-hover:rotate-6`}>
                 {info.icon}
@@ -142,7 +131,7 @@ export default function ContactUs() {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{info.label}</p>
                 <p className="text-base font-bold text-foreground group-hover:text-primary transition-colors">{info.value}</p>
               </div>
-            </motion.a>
+            </a>
           ))}
         </section>
 

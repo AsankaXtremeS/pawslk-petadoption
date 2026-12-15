@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build",
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
@@ -27,6 +28,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/app-shell",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

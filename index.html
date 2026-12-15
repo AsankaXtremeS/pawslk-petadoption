@@ -172,9 +172,11 @@
   </head>
 
   <body>
-    <div id="root">
-      <!-- Static app shell: painted as soon as the CSS arrives, before any JS runs (early FCP).
-           React replaces it on mount. Keep the classes in sync with the bars in src/components/Layout.tsx. -->
+    <!-- Static app shell: painted as soon as the CSS arrives, before any JS runs (early FCP).
+         React replaces it on mount. Keep the classes in sync with the bars in src/components/Layout.tsx.
+         Public pages get the real prerendered page here instead (scripts/prerender.mjs replaces
+         everything between the app-shell markers). -->
+    <div id="root"><!--app-shell-->
       <div class="min-h-[100dvh] flex flex-col bg-background">
         <header class="hidden md:block sticky top-3 z-50 px-4 mb-10">
           <div class="container max-w-6xl flex items-center justify-between gap-4 h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full pl-4 lg:pl-5 pr-2 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5">
@@ -193,83 +195,8 @@
         </div>
         <main class="flex-1 min-h-[100dvh]"></main>
       </div>
-    </div>
+    <!--/app-shell--></div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- SEO Fallback: Crawlable content for search engines that don't execute JavaScript -->
-    <noscript>
-      <div
-        style="
-          max-width: 800px;
-          margin: 0 auto;
-          padding: 40px 20px;
-          font-family: system-ui, sans-serif;
-          color: #1a1a1a;
-        "
-      >
-        <h1>PawConnect — Sri Lanka's Pet Adoption & Stray Rescue Platform</h1>
-        <p>
-          <strong>PawConnect</strong> (also known as Paw Connect) is Sri Lanka's
-          leading community-driven platform for pet adoption, stray animal
-          rescue, and rehoming. Visit us at
-          <a href="https://pawconnect.lk">pawconnect.lk</a> to make a difference
-          in an animal's life.
-        </p>
-        <h2>What is PawConnect?</h2>
-        <p>
-          PawConnect is a free pet platform built for Sri Lanka. Whether you
-          want to adopt a dog or cat, find a lost pet, report a stray animal,
-          or find a forever home for a rescued pet, PawConnect LK connects
-          compassionate people across the island, from Colombo to Galle and
-          Kandy to Jaffna.
-        </p>
-        <h2>PawConnect Pet Services</h2>
-        <ul>
-          <li>
-            <a href="https://pawconnect.lk/animals">Pets for Adoption</a> —
-            Dogs and cats waiting for a home across Sri Lanka
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/adopt/dogs">Adopt a Dog</a> —
-            Dogs and puppies for adoption
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/adopt/cats">Adopt a Cat</a> —
-            Cats and kittens for adoption
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/lost-pets">Lost &amp; Found Pets</a> —
-            Lost pet alerts from across Sri Lanka
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/report">Report a Stray</a> — Upload
-            photos and location to start a rescue
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/dashboard">Impact Dashboard</a> —
-            Track adoption statistics and community impact
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/about">About PawConnect</a> — Learn
-            about our mission and team
-          </li>
-          <li>
-            <a href="https://pawconnect.lk/contact">Contact PawConnect</a> —
-            Reach out for questions or support
-          </li>
-        </ul>
-        <h2>Why Choose PawConnect?</h2>
-        <p>
-          PawConnect pet platform is completely free and available in English,
-          Sinhala, and Tamil. Every listing includes photos, location details,
-          and direct contact information, so adopters and owners of lost pets
-          can reach each other directly.
-        </p>
-        <p>
-          <strong>PawConnect LK</strong> — Every life deserves a home. Start
-          your journey at <a href="https://pawconnect.lk">pawconnect.lk</a>.
-        </p>
-      </div>
-    </noscript>
   </body>
 </html>
