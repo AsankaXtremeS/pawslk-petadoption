@@ -87,14 +87,15 @@ export function articlePageBody(a, lang = 'en') {
   const { title, description, body } = articleText(a, lang);
   const cover = articleCoverUrl(a.cover_url);
   return [
-    '<article class="container max-w-3xl mx-auto px-4 pt-4 pb-16">',
+    // Same look as the app's article page: light grey page, white card
+    '<div class="bg-gray-100 dark:bg-background min-h-[100dvh] pt-4 md:-mt-10 md:pt-14 pb-16 px-3 sm:px-4"><article class="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12">',
     cover ? `<img src="${escapeAttr(cover)}" alt="" width="1200" height="630" fetchpriority="high" class="w-full aspect-[1200/630] object-cover rounded-2xl bg-muted mb-6">` : '',
     `<h1 class="text-3xl md:text-4xl font-heading font-bold text-foreground leading-tight">${escapeHtml(title)}</h1>`,
     `<p class="mt-3 text-base md:text-lg text-muted-foreground leading-relaxed">${escapeHtml(description)}</p>`,
     `<div class="article-body mt-8">${articleHtml(body)}</div>`,
     '<p class="mt-10"><a href="/guides" class="font-bold text-teal-700 underline">More pet guides</a></p>',
     jsonLdScript(articleJsonLd(a, lang)),
-    '</article>',
+    '</article></div>',
   ].join('');
 }
 

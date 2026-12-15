@@ -58,8 +58,9 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
   };
 
   return (
-    <div className="bg-background pt-4 md:pt-2 pb-16 px-4">
-      <article className="container max-w-3xl mx-auto">
+    <div className="pt-4 md:pt-2 pb-16 px-3 sm:px-4">
+      {/* Light grey page, article in a white card */}
+      <article className="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12">
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             <li><Link to="/" className="hover:text-foreground">{t('nav.home')}</Link></li>

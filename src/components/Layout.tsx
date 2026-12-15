@@ -93,7 +93,8 @@ export default function Layout() {
   const { user, isRegistered, clearUser } = useUser();
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background">
+    // Guides and articles: light grey page behind white article cards
+    <div className={`min-h-[100dvh] flex flex-col ${path.startsWith('/guides') ? 'bg-gray-100 dark:bg-background' : 'bg-background'}`}>
       {/* Desktop header — hidden on mobile */}
       {/* Floating rounded bar */}
       <header className="hidden md:block sticky top-3 z-50 px-4 mb-10">

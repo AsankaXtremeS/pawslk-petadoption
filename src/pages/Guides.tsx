@@ -19,7 +19,7 @@ export default function Guides() {
   const { data: articles = [] } = usePublishedArticles();
 
   return (
-    <div className="bg-background pt-6 md:pt-2 pb-16 px-4">
+    <div className="pt-6 md:pt-2 pb-16 px-3 sm:px-4">
       <div className="container max-w-4xl mx-auto">
         <header className="text-center space-y-3 mb-8 md:mb-10">
           <div className="inline-flex items-center gap-2 text-teal-700 text-xs font-bold uppercase tracking-widest">
@@ -41,7 +41,7 @@ export default function Guides() {
                 {/* Plain router link: the URL already carries the article's language */}
                 <RouterLink
                   to={articlePath(article.slug, shown)}
-                  className="group h-full flex flex-col overflow-hidden bg-card border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all"
+                  className="group h-full flex flex-col overflow-hidden bg-white dark:bg-card border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all"
                 >
                   {thumb && <img src={thumb} alt="" width="640" height="336" loading="lazy" decoding="async" className="w-full aspect-[640/336] object-cover bg-muted" />}
                   <span className="flex flex-1 flex-col gap-3 p-5 md:p-6">
@@ -60,7 +60,7 @@ export default function Guides() {
             <li key={guide.slug}>
               <Link
                 to={`/guides/${guide.slug}`}
-                className="group h-full flex flex-col gap-3 p-5 md:p-6 bg-card border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all"
+                className="group h-full flex flex-col gap-3 p-5 md:p-6 bg-white dark:bg-card border rounded-2xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all"
               >
                 <h2 className="text-lg font-heading font-bold text-foreground group-hover:text-teal-700 transition-colors">{guide.title}</h2>
                 <p className="text-sm text-muted-foreground leading-relaxed flex-1">{guide.description}</p>

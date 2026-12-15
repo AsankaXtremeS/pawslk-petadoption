@@ -18,10 +18,12 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
 
   if (isLoading) {
     return (
-      <div className="container max-w-3xl mx-auto px-4 pt-4 pb-16 space-y-4" aria-busy="true">
+      <div className="pt-4 md:pt-2 pb-16 px-3 sm:px-4" aria-busy="true">
+        <div className="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12 space-y-4">
         <div className="aspect-[1200/630] rounded-2xl bg-muted animate-pulse" />
         <div className="h-9 w-3/4 rounded-lg bg-muted animate-pulse" />
         <div className="h-5 w-full rounded bg-muted animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -34,8 +36,9 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
   const otherLangs = available.filter((l) => l !== lang);
 
   return (
-    <div className="bg-background pt-4 md:pt-2 pb-16 px-4">
-      <article className="container max-w-3xl mx-auto" lang={lang}>
+    <div className="pt-4 md:pt-2 pb-16 px-3 sm:px-4">
+      {/* Light grey page, article in a white card (same as the built-in guides) */}
+      <article className="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12" lang={lang}>
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             <li><Link to="/" className="hover:text-foreground">{t('nav.home')}</Link></li>
