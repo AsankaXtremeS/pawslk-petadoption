@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { motion } from 'framer-motion';
 import {
   FaTrash as Trash,

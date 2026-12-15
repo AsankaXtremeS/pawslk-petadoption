@@ -1,13 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FaCaretDown as CaretDown } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { LANGUAGES } from '@/lib/constants';
+import { localizePath, pageLangFromUrl, splitLangPath } from '@/lib/langPath';
 
 export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
   const { t, i18n } = useTranslation();
   const { user, updateUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const currentLanguage = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
@@ -23,8 +27,14 @@ export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
   }, []);
 
   const handleLanguageChange = async (code: string) => {
-    i18n.changeLanguage(code);
     setIsOpen(false);
+    // Translated pages have one URL per language: go to this page's URL in `code`
+    // (App's LanguageSync then switches the language). Other pages just switch.
+    if (pageLangFromUrl(pathname)) {
+      navigate(localizePath(splitLangPath(pathname).path, code) + search + hash);
+    } else {
+      i18n.changeLanguage(code);
+    }
     
     // If user is logged in, sync with database
     if (user && user.language !== code) {

@@ -1,4 +1,5 @@
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate, Link } from '@/components/LocalizedLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaPaw as PawPrint,

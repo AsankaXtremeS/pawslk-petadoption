@@ -183,13 +183,27 @@ export function pageJsonLdScript(crumbs) {
 // Head tags in index.html marked data-home-only (the hero image preload) are
 // removed from every other page, where that image isn't shown.
 const HOME_ONLY_TAG = /[ \t]*<link\b[^>]*\bdata-home-only\b[^>]*>\r?\n?/g;
+const HOME_PATHS = new Set(['/', '/si', '/ta']);
+
+/** og:locale per page language. */
+export const OG_LOCALES = { en: 'en_US', si: 'si_LK', ta: 'ta_LK' };
+
+/** <link rel="alternate" hreflang> tags for a page available in several languages (+ x-default = English). */
+export function alternateLinks(alternates) {
+  if (!alternates) return '';
+  const tags = Object.entries(alternates).map(
+    ([lang, path]) => `<link rel="alternate" hreflang="${lang}" href="${escapeAttr(absoluteUrl(path))}" />`,
+  );
+  if (alternates.en) tags.push(`<link rel="alternate" hreflang="x-default" href="${escapeAttr(absoluteUrl(alternates.en))}" />`);
+  return tags.join('\n    ');
+}
 
 /**
  * Rewrites the SEO tags of the built index.html for one page. Throws if a tag
  * is missing so a changed index.html can't silently ship wrong metadata.
  */
 export function injectMeta(html, meta) {
-  const { title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs, preloadImage } = meta;
+  const { title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs, preloadImage, alternates, locale } = meta;
   const img = image || DEFAULT_IMAGE;
   const url = escapeAttr(absoluteUrl(path));
   const t = escapeAttr(title);
@@ -218,8 +232,16 @@ export function injectMeta(html, meta) {
   if (!isSocialSized(img)) {
     out = out.replace(/[ \t]*<meta\s+property="og:image:(?:width|height)"\s+content="[^"]*"\s*\/?>\r?\n?/g, '');
   }
-  if (path !== '/') {
+  if (!HOME_PATHS.has(path)) {
     out = out.replace(HOME_ONLY_TAG, '');
+  }
+  if (locale) {
+    out = out
+      .replace(/<html lang="[^"]*"/, `<html lang="${locale}"`)
+      .replace(/(<meta\s+property="og:locale"\s+content=")[^"]*(")/, (_, open, close) => open + OG_LOCALES[locale] + close);
+  }
+  if (alternates) {
+    out = out.replace('</head>', `  ${alternateLinks(alternates)}\n  </head>`);
   }
   if (preloadImage) {
     // The page's LCP photo: start downloading it before the JS that renders it has loaded

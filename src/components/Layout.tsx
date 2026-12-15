@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, useLocation, useOutlet } from 'react-router-dom';
+import { useLocation, useOutlet } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as Gauge, FaSignOutAlt as LogOut, FaUser as UserIcon, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, 
 import RecoveryEmailBanner from './RecoveryEmailBanner';
 import { PageFallback } from './LoadingScreen';
 import { CONTACT } from '@/lib/constants';
+import { splitLangPath } from '@/lib/langPath';
 
 // The bell pulls in the Radix popover and the Supabase notifications query. It
 // loads once the browser is idle, so it doesn't compete with the page itself.
@@ -85,6 +87,8 @@ const footerPlatformLinks = [
 export default function Layout() {
   const { t } = useTranslation();
   const location = useLocation();
+  // Path without the /si or /ta prefix, for the "current page" highlights
+  const path = splitLangPath(location.pathname).path;
   const outlet = useOutlet();
   const { user, isRegistered, clearUser } = useUser();
 
@@ -105,7 +109,7 @@ export default function Layout() {
           <div className="flex items-center gap-1 lg:gap-2 xl:gap-3">
             <ul className="flex items-center lg:gap-1 lg:mr-2">
               {headerLinks.map(link => {
-                const active = link.isActive(location.pathname);
+                const active = link.isActive(path);
                 return (
                   <li key={link.to}>
                     <Link
@@ -328,7 +332,7 @@ export default function Layout() {
       <div className="md:hidden bottom-nav bg-white rounded-t-[32px] shadow-[0_-8px_32px_-6px_rgba(0,0,0,0.12)] border-t border-border/30 safe-bottom">
         <div className="flex items-end h-16 px-1 pb-1">
           {tabItems.map(({ to, labelKey, Icon, accent, isActive: matches }) => {
-            const isActive = matches(location.pathname);
+            const isActive = matches(path);
 
             if (accent) {
               return (

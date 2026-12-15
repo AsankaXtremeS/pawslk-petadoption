@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@/components/LocalizedLink';
 import { FaRegBell as Bell, FaHeart as Heart, FaComment as CommentIcon, FaCheckDouble as CheckDouble } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '@/contexts/UserContext';

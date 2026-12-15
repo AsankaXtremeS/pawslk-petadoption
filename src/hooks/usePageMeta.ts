@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { OG_LOCALES } from '@/lib/seo-core.js';
 import {
   DEFAULT_IMAGE,
   DEFAULT_META,
@@ -47,7 +48,22 @@ function setBreadcrumbs(crumbs: Crumb[] | undefined) {
   el.textContent = JSON.stringify(breadcrumbJsonLd(crumbs));
 }
 
-function applyMeta({ title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs }: PageMeta) {
+/** hreflang alternates for pages available in several languages; removed on other pages. */
+function setAlternates(alternates: PageMeta['alternates']) {
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+  if (!alternates) return;
+  const entries = Object.entries(alternates);
+  if (alternates.en) entries.push(['x-default', alternates.en]);
+  for (const [lang, href] of entries) {
+    const el = document.createElement('link');
+    el.rel = 'alternate';
+    el.hreflang = lang;
+    el.href = absoluteUrl(href);
+    document.head.appendChild(el);
+  }
+}
+
+function applyMeta({ title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs, alternates, locale }: PageMeta) {
   const url = absoluteUrl(path);
   const img = image || DEFAULT_IMAGE;
   document.title = title;
@@ -65,6 +81,8 @@ function applyMeta({ title, description, path = '/', image, type = 'website', no
   setMeta('name', 'twitter:image', img);
   setMeta('name', 'twitter:image:alt', title);
   setBreadcrumbs(breadcrumbs);
+  setAlternates(alternates);
+  setMeta('property', 'og:locale', OG_LOCALES[locale ?? 'en']);
 }
 
 /**
@@ -74,9 +92,10 @@ function applyMeta({ title, description, path = '/', image, type = 'website', no
  */
 export function usePageMeta(meta: PageMeta | null) {
   const active = meta !== null;
-  const { title, description, path, image, type, noindex, breadcrumbs } = meta ?? DEFAULT_META;
-  // Breadcrumbs are an array; compare by content so a fresh array each render doesn't re-run the effect.
+  const { title, description, path, image, type, noindex, breadcrumbs, alternates, locale } = meta ?? DEFAULT_META;
+  // Arrays/objects: compare by content so a fresh value each render doesn't re-run the effect.
   const crumbsKey = JSON.stringify(breadcrumbs ?? null);
+  const altKey = JSON.stringify(alternates ?? null);
 
   useEffect(() => {
     if (!active) return;
@@ -88,7 +107,9 @@ export function usePageMeta(meta: PageMeta | null) {
       type,
       noindex,
       breadcrumbs: JSON.parse(crumbsKey) ?? undefined,
+      alternates: JSON.parse(altKey) ?? undefined,
+      locale,
     });
     return () => applyMeta(DEFAULT_META);
-  }, [active, title, description, path, image, type, noindex, crumbsKey]);
+  }, [active, title, description, path, image, type, noindex, crumbsKey, altKey, locale]);
 }

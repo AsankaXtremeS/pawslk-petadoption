@@ -5,6 +5,7 @@ import { DISTRICTS, NOINDEX_META, NOT_FOUND_META, PAGE_META, findDistrict } from
 import { animalDataScript, animalPageBody, detailPhotoUrl, fillShellMain, getAnimalMeta, injectMeta, isLongClosed, socialImageUrl } from './seo-core.js';
 import { getThumbnailUrl } from '@/utils/cloudinary';
 import { activeDistricts, buildSitemap, sitemapRoutes } from './sitemap';
+import { languageAlternates } from './langPath';
 
 const root = resolve(__dirname, '../..');
 const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8');
@@ -13,7 +14,11 @@ describe('PAGE_META', () => {
   it('is fully listed in the generated sitemap when the database is unavailable', () => {
     const sitemap = buildSitemap(sitemapRoutes(null), '2026-12-15');
     const locs = [...sitemap.matchAll(/<loc>https:\/\/pawconnect\.lk([^<]*)<\/loc>/g)].map((m) => m[1]);
-    expect(new Set(locs)).toEqual(new Set(Object.keys(PAGE_META)));
+    // Translated pages are listed in all three languages
+    const expected = Object.keys(PAGE_META).flatMap((r) => Object.values(languageAlternates(r) ?? { en: r }));
+    expect(new Set(locs)).toEqual(new Set(expected));
+    expect(locs).toContain('/si/adopt/galle');
+    expect(locs).not.toContain('/si/about');
   });
 
   it('lists only district pages that have open listings', () => {

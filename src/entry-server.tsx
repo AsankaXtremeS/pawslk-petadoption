@@ -10,7 +10,9 @@ import { QueryClient } from '@tanstack/react-query';
 import i18n, { i18nReady } from './i18n/config';
 import { AppProviders, AppRoutes, preloadRoute } from './App';
 
-export { PAGE_META, NOT_FOUND_META } from './lib/seo';
+export { PAGE_META, NOT_FOUND_META, pageMeta } from './lib/seo';
+export { isLocalizedPath, localizePath } from './lib/langPath';
+import { pageLangFromUrl } from './lib/langPath';
 export { listingFiltersFor, prefetchScript } from './lib/listingPrefetch.js';
 export { activeDistricts, buildSitemap, sitemapRoutes } from './lib/sitemap';
 
@@ -22,7 +24,9 @@ export const SUPABASE = {
 
 export async function render(url: string): Promise<string> {
   await i18nReady;
-  if (i18n.language !== 'en') await i18n.changeLanguage('en');
+  // /si/... and /ta/... are rendered in Sinhala / Tamil, everything else in English
+  const lang = pageLangFromUrl(url) ?? 'en';
+  if (i18n.language !== lang) await i18n.changeLanguage(lang);
   await preloadRoute(url);
   // Queries never run during renderToString; retry: false avoids timers on the server.
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });

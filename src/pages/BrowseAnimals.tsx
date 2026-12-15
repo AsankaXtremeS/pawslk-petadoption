@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { Link, useNavigate } from '@/components/LocalizedLink';
 import { useAnimals } from '@/hooks/useAnimals';
 import AnimalCard from '@/components/AnimalCard';
 import EmptyState from '@/components/EmptyState';
@@ -16,9 +17,10 @@ import {
 import FilterDropdown from '@/components/browse/FilterDropdown';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { DISTRICTS, PAGE_META, findDistrict, type PageMeta } from '@/lib/seo';
+import { DISTRICTS, findDistrict, pageMeta, type PageMeta } from '@/lib/seo';
 import { districtOf } from '@/utils/districtMatch';
-import { districtAboutValues } from '@/lib/districtInfo';
+import { districtAboutValues, districtName as localDistrictName } from '@/lib/districtInfo';
+import { splitLangPath } from '@/lib/langPath';
 import NotFound from './NotFound';
 
 /**
@@ -54,7 +56,8 @@ function resolvePage(pathname: string, slug: string | undefined): BrowsePage | n
 export default function BrowseAnimals() {
   const { pathname } = useLocation();
   const { district } = useParams<{ district?: string }>();
-  const page = resolvePage(pathname, district);
+  // /si/adopt/galle and /adopt/galle are the same page in another language
+  const page = resolvePage(splitLangPath(pathname).path, district);
   if (!page) return <NotFound />;
   // Keyed by page so filters reset when moving between listing pages.
   return <BrowseView key={page.path} page={page} />;
@@ -97,7 +100,7 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
       <ul className="flex flex-wrap gap-2">
         {DISTRICTS.map(({ name, slug }) => (
           <li key={slug}>
-            <Link to={`${districtBase}/${slug}`} className={linkClass(`${districtBase}/${slug}`)}>{name}</Link>
+            <Link to={`${districtBase}/${slug}`} className={linkClass(`${districtBase}/${slug}`)}>{localDistrictName(slug, i18n?.language) ?? name}</Link>
           </li>
         ))}
       </ul>
@@ -138,7 +141,7 @@ function useIncrementalCount(total: number, step: number, resetKey: string) {
 }
 
 function BrowseView({ page }: { page: BrowsePage }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const postType = page.postType;
   // On /animals, /adopt/dogs and /adopt/cats the species filter *is* the page, so
@@ -185,7 +188,9 @@ function BrowseView({ page }: { page: BrowsePage }) {
   const emptyDistrictPage =
     !!page.district && !isLoading && animals?.length === 0 &&
     status === 'waiting' && type === 'all' && period === 'any' && !search;
-  const meta: PageMeta = PAGE_META[page.path];
+  const meta: PageMeta = pageMeta(page.path, i18n?.language);
+  /** District name in the page language (Sinhala / Tamil pages are indexed separately) */
+  const districtLabel = page.district ? localDistrictName(page.district.slug, i18n?.language) ?? page.district.name : undefined;
   usePageMeta(emptyDistrictPage ? { ...meta, noindex: true } : meta);
 
   const lost = postType === 'lost';
@@ -224,11 +229,11 @@ function BrowseView({ page }: { page: BrowsePage }) {
           {postType === 'lost'
             ? (status === 'adopted'
                 ? t('browse.reunitedTitle')
-                : page.district ? t('browse.lostDistrictTitle', { district: page.district.name }) : t('browse.lostTitle'))
+                : page.district ? t('browse.lostDistrictTitle', { district: districtLabel }) : t('browse.lostTitle'))
             : status === 'adopted'
               ? t('browse.adoptedTitle')
               : page.district
-                ? t('browse.districtTitle', { district: page.district.name })
+                ? t('browse.districtTitle', { district: districtLabel })
                 : page.species === 'dog'
                   ? t('browse.dogsTitle')
                   : page.species === 'cat'
@@ -239,11 +244,11 @@ function BrowseView({ page }: { page: BrowsePage }) {
           {postType === 'lost'
             ? (status === 'adopted'
                 ? t('browse.reunitedSubtitle')
-                : page.district ? t('browse.lostDistrictSubtitle', { district: page.district.name }) : t('browse.lostSubtitle'))
+                : page.district ? t('browse.lostDistrictSubtitle', { district: districtLabel }) : t('browse.lostSubtitle'))
             : status === 'adopted'
               ? t('browse.adoptedSubtitle')
               : page.district
-                ? t('browse.districtSubtitle', { district: page.district.name })
+                ? t('browse.districtSubtitle', { district: districtLabel })
                 : page.species === 'dog'
                   ? t('browse.dogsSubtitle')
                   : page.species === 'cat'
@@ -326,7 +331,7 @@ function BrowseView({ page }: { page: BrowsePage }) {
           value={page.district?.slug ?? 'all'}
           tone={tone}
           onChange={onLocationChange}
-          options={[{ value: 'all', label: t('browse.allLocations') }, ...DISTRICTS.map(d => ({ value: d.slug, label: d.name }))]}
+          options={[{ value: 'all', label: t('browse.allLocations') }, ...DISTRICTS.map(d => ({ value: d.slug, label: localDistrictName(d.slug, i18n?.language) ?? d.name }))]}
         />
         <FilterDropdown
           icon={Calendar}

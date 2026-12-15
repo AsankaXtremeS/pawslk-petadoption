@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import {
   FaArrowRight as ArrowRight,

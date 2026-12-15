@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, matchPath } from "react-router-dom";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { BrowserRouter, Route, Routes, matchPath, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { baseLang, localizePath, pageLangFromUrl, splitLangPath } from "@/lib/langPath";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -54,7 +55,8 @@ const ROUTE_PAGES: [string, { preload: () => Promise<unknown> }][] = [
 
 /** Loads the page component for `pathname` (and NotFound for unknown paths) so rendering it doesn't suspend. */
 export function preloadRoute(pathname: string): Promise<unknown> {
-  const match = ROUTE_PAGES.find(([pattern]) => matchPath(pattern, pathname));
+  const { path } = splitLangPath(pathname);
+  const match = ROUTE_PAGES.find(([pattern]) => matchPath(pattern, path));
   const pages: { preload: () => Promise<unknown> }[] = [match ? match[1] : NotFound];
   // Browse and guide pages render NotFound for an unknown slug
   if (match?.[1] === BrowseAnimals || match?.[1] === GuideArticle) pages.push(NotFound);
@@ -64,26 +66,50 @@ export function preloadRoute(pathname: string): Promise<unknown> {
 function LanguageSync() {
   const { i18n } = useTranslation();
   const { user } = useUser();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
 
-  // 1. Force English on very first visit (if no manual toggle saved yet),
-  //    unless the link explicitly asks for a language (e.g. /login?lang=si)
+  // 1. Translated pages (/, /animals, /adopt/..., /lost-pets..., /dashboard): the URL
+  //    decides the language (/si/... Sinhala, /ta/... Tamil, no prefix English).
+  const urlLang = pageLangFromUrl(pathname);
+  useEffect(() => {
+    if (urlLang && baseLang(i18n.language) !== urlLang) i18n.changeLanguage(urlLang);
+  }, [urlLang, i18n]);
+
+  // 2. Other pages, very first visit: English unless the link asks for a language (e.g. /login?lang=si)
   useEffect(() => {
     const hasInitialLang = localStorage.getItem('PawConnect_lang_initialized');
     if (!hasInitialLang) {
-      const urlLang = new URLSearchParams(window.location.search).get('lang');
-      i18n.changeLanguage(urlLang && ['en', 'si', 'ta'].includes(urlLang) ? urlLang : 'en');
+      if (!pageLangFromUrl(window.location.pathname)) {
+        const queryLang = new URLSearchParams(window.location.search).get('lang');
+        i18n.changeLanguage(queryLang && ['en', 'si', 'ta'].includes(queryLang) ? queryLang : 'en');
+      }
       localStorage.setItem('PawConnect_lang_initialized', 'true');
     }
   }, [i18n]);
 
-  // 2. Sync logged-in user's language preference
+  // 3. A logged-in user's saved language (e.g. right after logging in). On a
+  //    translated page that means moving to the URL for that language.
+  const lastUserLang = useRef(user?.language);
   useEffect(() => {
-    if (user?.language && user.language !== i18n.language) {
-      i18n.changeLanguage(user.language);
-    }
-  }, [user?.language, i18n]);
+    const lang = user?.language;
+    const changed = lang !== lastUserLang.current;
+    lastUserLang.current = lang;
+    if (!lang || !changed || baseLang(i18n.language) === lang) return;
+    if (pageLangFromUrl(pathname)) navigate(localizePath(splitLangPath(pathname).path, lang) + search + hash, { replace: true });
+    else i18n.changeLanguage(lang);
+    // Only when the saved language changes; pathname is read at that moment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.language]);
 
   return null;
+}
+
+/** The same routes under /si and /ta: translated pages only (see LOCALIZED_PAGES in src/lib/langPath.ts). */
+function localized(path: string, element: ReactNode) {
+  return ["", "/si", "/ta"].map((prefix) => (
+    <Route key={prefix + path} path={prefix + (path === "/" ? "" : path) || "/"} element={element} />
+  ));
 }
 
 /** The route tree, shared by the browser app and the build-time prerender (src/entry-server.tsx). */
@@ -100,16 +126,14 @@ export function AppRoutes() {
             Layout has its own Suspense around the page, so the header stays on screen while a page chunk loads. */}
         <Route element={<Layout />}>
           {/* Public routes — accessible to everyone */}
-          <Route path="/" element={<Index />} />
-          <Route path="/animals" element={<BrowseAnimals />} />
+          {localized("/", <Index />)}
+          {localized("/animals", <BrowseAnimals />)}
           <Route path="/animals/:id" element={<AnimalDetail />} />
           {/* SEO landing pages — all render the browse page with a preset view */}
-          <Route path="/adopt/dogs" element={<BrowseAnimals />} />
-          <Route path="/adopt/cats" element={<BrowseAnimals />} />
-          <Route path="/adopt/:district" element={<BrowseAnimals />} />
-          <Route path="/lost-pets" element={<BrowseAnimals />} />
-          <Route path="/lost-pets/:district" element={<BrowseAnimals />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          {localized("/adopt/:district", <BrowseAnimals />)}
+          {localized("/lost-pets", <BrowseAnimals />)}
+          {localized("/lost-pets/:district", <BrowseAnimals />)}
+          {localized("/dashboard", <Dashboard />)}
 
           {/* Protected routes — require authentication */}
           <Route

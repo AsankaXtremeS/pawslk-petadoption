@@ -1,5 +1,5 @@
 import { FaPaw as PawPrint, FaHeart as Heart, FaShieldAlt as Shield, FaGlobeAsia as Globe } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PAGE_META } from '@/lib/seo';
 

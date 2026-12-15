@@ -2,6 +2,8 @@
 // prerender plugin in vite.config.ts — keep this file free of browser-only code.
 import { ADOPT_CRUMB, HOME_CRUMB, type PageMeta } from './seo-core.js';
 import { GUIDES } from '../content/guides';
+import { baseLang, languageAlternates, localizePath } from './langPath';
+import { localizedCrumbName, localizedMeta } from './seoLocales';
 
 export {
   SITE_URL,
@@ -132,6 +134,27 @@ export const PAGE_META: Record<string, PageMeta> = {
     path: '/privacy',
   },
 };
+
+/**
+ * PAGE_META for `path` (without a language prefix) in the visitor's language.
+ * Translated pages (see langPath.ts) get the /si or /ta URL, translated title,
+ * description and breadcrumbs, and hreflang alternates; others are unchanged.
+ */
+export function pageMeta(path: string, lng?: string): PageMeta {
+  const base = PAGE_META[path];
+  const alternates = languageAlternates(path);
+  if (!base || !alternates) return base;
+  const lang = baseLang(lng);
+  if (lang === 'en') return { ...base, locale: 'en', alternates };
+  return {
+    ...base,
+    ...localizedMeta(path, lang),
+    path: localizePath(path, lang),
+    locale: lang,
+    alternates,
+    breadcrumbs: base.breadcrumbs?.map((c) => ({ name: localizedCrumbName(c.name, lang, path), path: localizePath(c.path, lang) })),
+  };
+}
 
 /**
  * Private and account pages. Prerendered with noindex in the HTML itself so

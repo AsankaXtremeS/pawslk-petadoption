@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { FaRegComment as CommentIcon, FaPaperPlane as SendIcon, FaTrashAlt as TrashIcon } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';

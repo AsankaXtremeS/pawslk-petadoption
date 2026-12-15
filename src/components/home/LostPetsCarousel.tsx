@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { FaPaw as PawPrint, FaChevronLeft as ChevronLeft, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import type { Animal } from '@/hooks/useAnimals';
 import { getPrimaryPhotoUrl } from '@/utils/photoUrls';

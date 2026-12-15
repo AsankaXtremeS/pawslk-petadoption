@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import { FaEnvelope as Envelope, FaTimes as Close } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaBookOpen as Book } from 'react-icons/fa';
 import { usePageMeta } from '@/hooks/usePageMeta';

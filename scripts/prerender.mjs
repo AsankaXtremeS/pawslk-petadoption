@@ -10,24 +10,31 @@
 // It also writes dist/app-shell.html (the plain static shell, no page content),
 // which api/animal-page.js uses as the template for /animals/:id, and
 // dist/sitemap.xml (public routes; district pages only when they have listings).
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { injectMeta } from '../src/lib/seo-core.js';
 import { pathToFileURL } from 'node:url';
 
 const dist = resolve('dist');
 const SHELL = /<!--app-shell-->[\s\S]*?<!--\/app-shell-->/;
 
-const { render, PAGE_META, SUPABASE, listingFiltersFor, prefetchScript, activeDistricts, buildSitemap, sitemapRoutes } = await import(
+const {
+  render, PAGE_META, pageMeta, isLocalizedPath, localizePath,
+  SUPABASE, listingFiltersFor, prefetchScript, activeDistricts, buildSitemap, sitemapRoutes,
+} = await import(
   pathToFileURL(resolve('dist-ssr/entry-server.js')).href
 );
 
 const fileFor = (route) => (route === '/' ? 'index.html' : `${route.slice(1)}.html`);
 
-async function prerender(route, file) {
+/**
+ * Writes `file` = `html` (a page with its meta tags) with the rendered `url` in
+ * #root. `route` is the path without a language prefix, `lang` the page language.
+ */
+async function prerender({ url, route, lang, html, file }) {
   const path = resolve(dist, file);
-  const html = await readFile(path, 'utf8');
   if (!SHELL.test(html)) throw new Error(`prerender: app-shell markers not found in ${file}`);
-  const body = await render(route);
+  const body = await render(url);
   // Listing pages: start their default query (and first photo downloads) before the JS arrives
   const listing = listingFiltersFor(route);
   const prefetch = listing && SUPABASE.supabaseUrl && SUPABASE.apiKey ? prefetchScript({ ...SUPABASE, ...listing }) : '';
@@ -35,8 +42,9 @@ async function prerender(route, file) {
     .replace('<meta charset="UTF-8" />', () => `<meta charset="UTF-8" />
     ${prefetch}`)
     .replace(SHELL, () => body)
-    // Tells main.tsx the root holds prerendered markup it can hydrate
-    .replace('<div id="root">', '<div id="root" data-ssr>');
+    // Tells main.tsx the root holds prerendered markup (in this language) it can hydrate
+    .replace('<div id="root">', `<div id="root" data-ssr="${lang}">`);
+  await mkdir(dirname(path), { recursive: true });
   await writeFile(path, out);
   return body.length;
 }
@@ -46,12 +54,23 @@ const index = await readFile(resolve(dist, 'index.html'), 'utf8');
 if (!SHELL.test(index)) throw new Error('prerender: app-shell markers not found in index.html');
 await writeFile(resolve(dist, 'app-shell.html'), index);
 
+// Every public page, and the /si and /ta versions of the translated ones, each with
+// its meta tags (language, canonical, hreflang alternates) built from the shell.
 const routes = Object.keys(PAGE_META);
 let bytes = 0;
-for (const route of routes) bytes += await prerender(route, fileFor(route));
-bytes += await prerender('/404', '404.html');
+let pages = 0;
+for (const route of routes) {
+  for (const lang of isLocalizedPath(route) ? ['en', 'si', 'ta'] : ['en']) {
+    const url = localizePath(route, lang);
+    const html = injectMeta(index, pageMeta(route, lang));
+    bytes += await prerender({ url, route, lang, html, file: fileFor(url) });
+    pages += 1;
+  }
+}
+bytes += await prerender({ url: '/404', route: '/404', lang: 'en', html: await readFile(resolve(dist, '404.html'), 'utf8'), file: '404.html' });
+pages += 1;
 
-console.log(`prerender: ${routes.length + 1} pages (${Math.round(bytes / 1024)} KB of markup), plus app-shell.html`);
+console.log(`prerender: ${pages} pages (${Math.round(bytes / 1024)} KB of markup), plus app-shell.html`);
 
 // Sitemap. Never fails the build: without the database every district page is listed.
 async function openListings() {

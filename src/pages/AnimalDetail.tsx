@@ -1,4 +1,5 @@
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link, useNavigate } from '@/components/LocalizedLink';
 import { useAnimal, useMarkAdopted, useDeleteAnimal, useRelatedAnimals } from '@/hooks/useAnimals';
 import { useUser } from '@/contexts/UserContext';
 import { Button } from '@/components/ui/button';

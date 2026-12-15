@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { FaArrowRight as ArrowRight } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';

@@ -1,6 +1,6 @@
 import { useUser } from '@/contexts/UserContext';
 import { useNotifications, useMarkNotificationRead, useMarkAllNotificationsRead } from '@/hooks/useNotifications';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaHeart as HeartSolid, FaComment as CommentIcon, FaCheck as CheckIcon, FaArrowLeft as ArrowLeft, FaBell as BellOff } from 'react-icons/fa';

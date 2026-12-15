@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import { usePageMeta } from '@/hooks/usePageMeta';

@@ -272,3 +272,8 @@ export function districtAboutValues(slug: string, lng: string | undefined) {
     towns: lang === 'en' ? `${towns.slice(0, -1).join(', ')} and ${towns[towns.length - 1]}` : towns.join(', '),
   };
 }
+
+/** A district's name in `lng` (English, Sinhala or Tamil), or undefined for an unknown slug. */
+export function districtName(slug: string, lng: string | undefined): string | undefined {
+  return DISTRICT_INFO[slug]?.name[asLang(lng)];
+}

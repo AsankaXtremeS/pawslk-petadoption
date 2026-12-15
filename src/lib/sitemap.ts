@@ -6,6 +6,7 @@ import { DISTRICTS, PAGE_META } from './seo';
 import { SITE_URL, absoluteUrl } from './seo-core.js';
 import { districtOf } from '../utils/districtMatch';
 import { GUIDES } from '../content/guides';
+import { languageAlternates } from './langPath';
 
 /** District names with at least one open adoption / lost-pet post. */
 export interface ActiveDistricts {
@@ -41,17 +42,29 @@ export function sitemapRoutes(active: ActiveDistricts | null): string[] {
   });
 }
 
+/**
+ * Sitemap XML. Translated pages are listed once per language (/, /si, /ta), each
+ * with xhtml:link alternates for every language plus x-default (English), as
+ * Google expects for multilingual sites.
+ */
 export function buildSitemap(routes: string[], buildDate: string): string {
-  const entries = routes.map((route) => {
+  const entries = routes.flatMap((route) => {
     const date = isListingPage(route) ? buildDate : guideDates.get(route);
     const lastmod = date ? `\n    <lastmod>${date}</lastmod>` : '';
     const image = route === '/' ? `\n    <image:image>\n      <image:loc>${SITE_URL}/Hero.webp</image:loc>\n    </image:image>` : '';
-    return `  <url>\n    <loc>${absoluteUrl(route)}</loc>${lastmod}${image}\n  </url>`;
+    const alternates = languageAlternates(route);
+    if (!alternates) return [`  <url>\n    <loc>${absoluteUrl(route)}</loc>${lastmod}${image}\n  </url>`];
+    const links =
+      Object.entries(alternates)
+        .map(([lang, path]) => `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${absoluteUrl(path)}"/>`)
+        .join('') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${absoluteUrl(alternates.en)}"/>`;
+    return Object.values(alternates).map((path) => `  <url>\n    <loc>${absoluteUrl(path)}</loc>${lastmod}${links}${image}\n  </url>`);
   });
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!-- Generated at build time by scripts/prerender.mjs (src/lib/sitemap.ts). Pet pages: /sitemap-animals.xml -->\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n' +
+    '        xmlns:xhtml="http://www.w3.org/1999/xhtml"\n' +
     '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
     entries.join('\n') +
     '\n</urlset>\n'

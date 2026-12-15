@@ -1,5 +1,5 @@
 import { Fragment, type ComponentType } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/components/LocalizedLink';
 import { FaArrowRight as ArrowRight, FaHeart as HeartPulse, FaPaw as PawPrint, FaUsers as Users, FaPlus as Plus, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
