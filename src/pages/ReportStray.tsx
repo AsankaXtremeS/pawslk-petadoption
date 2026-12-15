@@ -4,10 +4,11 @@ import { useUser } from '@/contexts/UserContext';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaCamera as Camera, FaCat as Cat, FaDog as Dog, FaMapMarkerAlt as MapPin, FaMars as Mars, FaPaw as PawPrint, FaVenus as Venus, FaCrosshairs as Crosshairs, FaTimes as X, FaPlus as Plus } from 'react-icons/fa';
-import { parsePhotoUrls } from '@/utils/imageCompression';
+import { parsePhotoUrls } from '@/utils/photoUrls';
 import { useTranslation } from 'react-i18next';
 import CityAutocomplete from '@/components/CityAutocomplete';
 

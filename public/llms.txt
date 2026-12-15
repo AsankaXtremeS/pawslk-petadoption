@@ -1,0 +1,37 @@
+# PawConnect
+
+> PawConnect (pawconnect.lk) is a free, community-run website for pet adoption and lost & found pets in Sri Lanka. People post dogs, cats, puppies and kittens that need a home, report stray animals, and share lost or found pet alerts. Adopters contact the person who posted directly; PawConnect does not sell animals or charge fees. The site is available in English, Sinhala and Tamil.
+
+## Find a pet
+
+- [Pets for adoption in Sri Lanka](https://pawconnect.lk/animals): every dog and cat currently waiting for a home
+- [Dogs and puppies for adoption](https://pawconnect.lk/adopt/dogs)
+- [Cats and kittens for adoption](https://pawconnect.lk/adopt/cats)
+- [Lost and found pets](https://pawconnect.lk/lost-pets): lost pet alerts from across Sri Lanka
+- Pets by district: `https://pawconnect.lk/adopt/<district>` (for example [Colombo](https://pawconnect.lk/adopt/colombo), [Gampaha](https://pawconnect.lk/adopt/gampaha), [Kandy](https://pawconnect.lk/adopt/kandy), [Galle](https://pawconnect.lk/adopt/galle))
+- Lost pets by district: `https://pawconnect.lk/lost-pets/<district>` (for example [Colombo](https://pawconnect.lk/lost-pets/colombo))
+
+## Post a pet
+
+- [Report a stray, rehome a pet or post a lost pet](https://pawconnect.lk/report): free; needs a PawConnect account (mobile number)
+
+## Guides
+
+- [All guides](https://pawconnect.lk/guides)
+- [How to adopt a dog in Sri Lanka](https://pawconnect.lk/guides/how-to-adopt-a-dog-in-sri-lanka)
+- [Found a stray dog or cat? What to do](https://pawconnect.lk/guides/found-a-stray-dog-or-cat)
+- [Lost your dog or cat? A checklist](https://pawconnect.lk/guides/lost-pet-checklist)
+- [Puppy and kitten vaccinations](https://pawconnect.lk/guides/puppy-and-kitten-vaccinations)
+- [Adopting a cat or kitten: tips](https://pawconnect.lk/guides/cat-adoption-tips)
+
+## About
+
+- [About PawConnect](https://pawconnect.lk/about)
+- [Contact](https://pawconnect.lk/contact)
+- [Rescue impact dashboard](https://pawconnect.lk/dashboard): live counts of animals reported and adopted
+- [Privacy policy](https://pawconnect.lk/privacy)
+
+## Sitemaps
+
+- [Main pages](https://pawconnect.lk/sitemap.xml)
+- [Every pet listing](https://pawconnect.lk/sitemap-animals.xml)

@@ -1,5 +1,4 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FaCamera as Camera, FaChevronLeft as ChevronLeft, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { getThumbnailUrl } from '@/utils/cloudinary';
@@ -23,11 +22,17 @@ const MIN_SWIPE = 50;
 export default function PhotoGallery({ photoUrls, alt, fallbackIcon: FallbackIcon, topLeft, topRight }: PhotoGalleryProps) {
   const { t } = useTranslation();
   const [current, setCurrent] = useState(0);
+  // Fade only when the visitor changes photo; the first photo is the LCP element and must not wait on an animation.
+  const [navigated, setNavigated] = useState(false);
+  const show = (i: number) => {
+    setNavigated(true);
+    setCurrent(i);
+  };
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const count = photoUrls.length;
   const hasThumbs = count > 1;
 
-  const go = (delta: number) => setCurrent(i => (i + delta + count) % count);
+  const go = (delta: number) => show((current + delta + count) % count);
 
   const onTouchEnd = (endX: number) => {
     if (touchStart === null) return;
@@ -48,18 +53,14 @@ export default function PhotoGallery({ photoUrls, alt, fallbackIcon: FallbackIco
           <FallbackIcon className="h-16 w-16 text-primary/30" />
         </div>
       ) : (
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.img
-            key={current}
-            src={getThumbnailUrl(photoUrls[current], 1000) ?? undefined}
-            alt={`${alt} - ${t('detail.photo')} ${current + 1}`}
-            className="absolute inset-0 w-full h-full object-cover"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-          />
-        </AnimatePresence>
+        <img
+          key={current}
+          // Same URL as the <link rel="preload"> that api/animal-page.js adds for the first photo
+          src={getThumbnailUrl(photoUrls[current], 1000) ?? undefined}
+          alt={`${alt} - ${t('detail.photo')} ${current + 1}`}
+          fetchpriority={current === 0 ? 'high' : undefined}
+          className={`absolute inset-0 w-full h-full object-cover ${navigated ? 'motion-safe:animate-in motion-safe:fade-in-0 duration-200' : ''}`}
+        />
       )}
 
       {topLeft && <div className="absolute top-3 left-3 z-10">{topLeft}</div>}
@@ -87,15 +88,18 @@ export default function PhotoGallery({ photoUrls, alt, fallbackIcon: FallbackIco
           <span className="sm:hidden absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm text-white text-xs font-bold">
             {current + 1} / {count}
           </span>
-          <div className="sm:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-1.5">
+          {/* Each dot sits in a 24px tap target (WCAG 2.2 target size) */}
+          <div className="sm:hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 flex">
             {photoUrls.map((_, i) => (
               <button
                 key={i}
                 type="button"
-                onClick={() => setCurrent(i)}
+                onClick={() => show(i)}
                 aria-label={`${t('detail.photo')} ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all ${i === current ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`}
-              />
+                className="h-6 min-w-6 px-[3px] flex items-center justify-center"
+              >
+                <span className={`block h-1.5 rounded-full transition-all ${i === current ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`} />
+              </button>
             ))}
           </div>
           <span className="hidden sm:inline-flex absolute bottom-3 left-3 z-10 items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-sm text-white text-xs font-bold">
@@ -117,12 +121,12 @@ export default function PhotoGallery({ photoUrls, alt, fallbackIcon: FallbackIco
           <button
             key={url + i}
             type="button"
-            onClick={() => setCurrent(i)}
+            onClick={() => show(i)}
             aria-label={`${t('detail.photo')} ${i + 1}`}
             aria-current={i === current ? 'true' : undefined}
             className={`aspect-square overflow-hidden rounded-xl bg-muted transition-all ${i === current ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'opacity-80 hover:opacity-100'}`}
           >
-            <img src={getThumbnailUrl(url, 200) ?? undefined} alt="" loading="lazy" className="w-full h-full object-cover" />
+            <img src={getThumbnailUrl(url, 200) ?? undefined} alt="" width="96" height="96" loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </button>
         ))}
       </div>

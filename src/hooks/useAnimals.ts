@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase, createSecureClient } from '@/utils/supabase';
 import { useEffect } from 'react';
 import { uploadToCloudinary } from '@/utils/cloudinary';
+import { ANIMAL_DATA_ID } from '@/lib/seo-core.js';
+import { takeListingPrefetch } from '@/lib/listingPrefetch.js';
 
 export type Animal = {
   id: string;
@@ -39,6 +41,16 @@ export function useAnimals(filters?: { type?: string; gender?: string; status?: 
   return useQuery({
     queryKey: ['animals', filters],
     queryFn: async () => {
+      // Listing pages start their default query from an inline script, before this code loads
+      const prefetched = await takeListingPrefetch(filters)?.catch(() => null);
+      if (prefetched) {
+        return prefetched.map((animal: Record<string, any>) => ({
+          ...animal,
+          reaction_count: animal.reaction_count?.[0]?.count || 0,
+          comment_count: animal.comment_count?.[0]?.count || 0,
+        })) as Animal[];
+      }
+
       let query = supabase.from('animals').select('*, reaction_count:animal_reactions(count), comment_count:animal_comments(count)').order('created_at', { ascending: false });
 
       if (filters?.type && filters.type !== 'all') {
@@ -151,9 +163,29 @@ export function useLostAnimals() {
   });
 }
 
+/**
+ * The pet row that api/animal-page.js embeds in /animals/:id, read once, so the
+ * detail page renders straight away instead of waiting for a second fetch.
+ */
+function takeEmbeddedAnimal(id: string): Animal | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const el = document.getElementById(ANIMAL_DATA_ID);
+  if (!el) return undefined;
+  el.remove();
+  try {
+    const animal = JSON.parse(el.textContent || 'null') as Animal | null;
+    return animal?.id === id ? animal : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useAnimal(id: string) {
   return useQuery({
     queryKey: ['animals', id],
+    // Rendered from the embedded row first; React Query still refetches it in the background.
+    initialData: () => takeEmbeddedAnimal(id),
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('animals')

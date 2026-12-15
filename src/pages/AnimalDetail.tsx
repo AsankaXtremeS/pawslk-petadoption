@@ -1,4 +1,5 @@
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link, useNavigate } from '@/components/LocalizedLink';
 import { useAnimal, useMarkAdopted, useDeleteAnimal, useRelatedAnimals } from '@/hooks/useAnimals';
 import { useUser } from '@/contexts/UserContext';
 import { Button } from '@/components/ui/button';
@@ -24,8 +25,7 @@ import {
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { parsePhotoUrls } from '@/utils/imageCompression';
+import { parsePhotoUrls } from '@/utils/photoUrls';
 import { useTranslation } from 'react-i18next';
 import { friendlyError } from '@/utils/errors';
 import { formatPhone, getDateLocale, whatsappUrl } from '@/lib/utils';
@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { animalCategory, getAnimalMeta } from '@/lib/seo';
+import { useDistrictOf } from '@/hooks/useDistrictOf';
 
 // Same colours as the pet cards: green for adoption posts, dark red for lost posts.
 const GREEN = 'bg-[#0f5a2c] hover:bg-[#0b4a23] text-white';
@@ -59,6 +60,7 @@ export default function AnimalDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: animal, isLoading } = useAnimal(id!);
   const { data: related, isLoading: relatedLoading } = useRelatedAnimals(animal);
+  const district = useDistrictOf(animal?.location_name);
   const markAdopted = useMarkAdopted();
   const deleteAnimal = useDeleteAnimal();
   const { user } = useUser();
@@ -160,6 +162,12 @@ export default function AnimalDetail() {
   const TypeIcon = animal.type === 'dog' ? Dog : Cat;
   const isLost = animal.post_type === 'lost';
   const animalTitle = t((isLost ? 'common.lostTitle.' : 'common.animalTitle.') + animal.type, { location: animal.location_name });
+  // The location links to its district's listing page (internal links help those pages rank)
+  const locationText = district ? (
+    <Link to={`${isLost ? '/lost-pets' : '/adopt'}/${district.slug}`} className="hover:underline" title={`${isLost ? 'Lost pets' : 'Pets for adoption'} in ${district.name}`}>
+      {animal.location_name}
+    </Link>
+  ) : animal.location_name;
   const category = animalCategory(animal);
   const categoryLabel = isLost ? t('browse.lostTab') : animal.type === 'cat' ? t('browse.catsCrumb') : t('browse.dogsCrumb');
   const phone = formatPhone(animal.contact_number);
@@ -211,12 +219,8 @@ export default function AnimalDetail() {
 
       <div className="mt-4 grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ── Main column ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="min-w-0"
-        >
+        {/* No JS fade-in: the main photo is the LCP element and must paint as soon as it loads */}
+        <div className="min-w-0">
           <div className="grid gap-5 md:gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             {/* Gallery + main actions. On phones these wrappers use display: contents so the
                 pieces can be re-ordered (order-*) into: photo, title, facts, about, poster,
@@ -305,10 +309,8 @@ export default function AnimalDetail() {
 
               {/* Adopted / reunited banner */}
               {isAdopted && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="order-6 bg-success/10 border border-success/20 rounded-3xl p-5 text-center"
+                <div
+                  className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 order-6 bg-success/10 border border-success/20 rounded-3xl p-5 text-center"
                 >
                   <p className="text-lg font-heading font-black text-success inline-flex items-center justify-center gap-2">
                     <CircleCheck className="h-5 w-5" />
@@ -357,7 +359,7 @@ export default function AnimalDetail() {
                       iconClassName="h-3.5 w-3.5 mr-2"
                     />
                   )}
-                </motion.div>
+                </div>
               )}
             </div>
 
@@ -370,7 +372,7 @@ export default function AnimalDetail() {
                 {/* Phones: one quiet line instead of the pills */}
                 <p className="md:hidden mt-1.5 flex items-start gap-1.5 text-[13px] text-muted-foreground">
                   <MapPin className="h-3 w-3 mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{animal.location_name} · {t('detail.postedOn', { date: postedDate })}</span>
+                  <span>{locationText} · {t('detail.postedOn', { date: postedDate })}</span>
                 </p>
               </div>
 
@@ -386,7 +388,7 @@ export default function AnimalDetail() {
               </dl>
 
               <ul className="hidden md:flex mt-4 flex-wrap gap-2">
-                <FactChip Icon={MapPin}>{animal.location_name}</FactChip>
+                <FactChip Icon={MapPin}>{locationText}</FactChip>
                 {showContact && (
                   <FactChip Icon={PhoneIcon}>
                     <a href={`tel:${phone}`} className="hover:underline">{phone}</a>
@@ -444,7 +446,7 @@ export default function AnimalDetail() {
           <div className="mt-8 pt-6 border-t border-border/60">
             <CommentsSection animalId={animal.id} commentCount={animal.comment_count || 0} />
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Sidebar: related pets + banner ── */}
         {/* Stretches to the main column so its bottom edge lines up with the comments box */}

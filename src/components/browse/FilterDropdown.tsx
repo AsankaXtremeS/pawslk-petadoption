@@ -34,7 +34,6 @@ export default function FilterDropdown({ icon: Icon, label, value, options, onCh
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${label}: ${current?.label}`}
           className={`flex w-full h-full min-w-0 items-center gap-2 sm:gap-3 rounded-2xl border border-border/70 bg-white dark:bg-card px-2.5 sm:px-3 py-2 sm:py-2.5 text-left shadow-[0_4px_16px_-10px_rgba(15,35,30,0.25)] hover:border-border transition-colors outline-none focus-visible:ring-2 ${c.ring}`}
         >
           <span className={`max-[379px]:hidden w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 ${c.icon}`}>

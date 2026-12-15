@@ -17,12 +17,19 @@ export interface PageMeta {
   noindex?: boolean;
   /** Emitted as BreadcrumbList structured data. */
   breadcrumbs?: Crumb[];
+  /** Server HTML only: the page's LCP image, emitted as <link rel="preload" fetchpriority="high">. */
+  preloadImage?: string;
+  /** Language of the page (<html lang>, og:locale). */
+  locale?: 'en' | 'si' | 'ta';
+  /** Paths of the same page in each language, emitted as hreflang alternates. */
+  alternates?: Partial<Record<'en' | 'si' | 'ta', string>>;
 }
 
 export interface AnimalSeoFields {
   type: string;
   post_type?: string | null;
   is_adopted: boolean;
+  adopted_at?: string | null;
   location_name: string;
   description: string | null;
   photo_url: string | null;
@@ -41,9 +48,18 @@ export function absoluteUrl(path: string): string;
 export function truncate(text: string, max?: number): string;
 export function firstPhoto(photoUrl: string | null | undefined): string | undefined;
 export function socialImageUrl(url: string | null | undefined): string | undefined;
+export function detailPhotoUrl(url: string | null | undefined): string | undefined;
 export function isSocialSized(url: string | undefined): boolean;
 export function breadcrumbJsonLd(crumbs: Crumb[]): Record<string, unknown>;
 export function pageJsonLdScript(crumbs: Crumb[]): string;
 export function animalCategory(animal: Pick<AnimalSeoFields, 'type' | 'post_type'>): Crumb;
+export const CLOSED_NOINDEX_DAYS: number;
+export function isLongClosed(animal: Pick<AnimalSeoFields, 'is_adopted' | 'adopted_at'> | null | undefined, now?: number): boolean;
 export function getAnimalMeta(animal: AnimalSeoFields | null | undefined, id: string): PageMeta;
 export function injectMeta(html: string, meta: PageMeta): string;
+export const OG_LOCALES: Record<'en' | 'si' | 'ta', string>;
+export function alternateLinks(alternates: PageMeta['alternates']): string;
+export const ANIMAL_DATA_ID: string;
+export function animalDataScript(animal: unknown): string;
+export function animalPageBody(animal: AnimalSeoFields, id: string): string;
+export function fillShellMain(html: string, body: string): string;

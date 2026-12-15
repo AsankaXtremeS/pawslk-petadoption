@@ -1,10 +1,10 @@
-import { useState, useMemo } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { Link, useNavigate } from '@/components/LocalizedLink';
 import { useAnimals } from '@/hooks/useAnimals';
 import AnimalCard from '@/components/AnimalCard';
 import EmptyState from '@/components/EmptyState';
 import CityAutocomplete from '@/components/CityAutocomplete';
-import { motion } from 'framer-motion';
 import {
   FaCalendarAlt as Calendar,
   FaMapMarkerAlt as MapPin,
@@ -17,8 +17,10 @@ import {
 import FilterDropdown from '@/components/browse/FilterDropdown';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { DISTRICTS, PAGE_META, findDistrict, type PageMeta } from '@/lib/seo';
+import { DISTRICTS, findDistrict, pageMeta, type PageMeta } from '@/lib/seo';
 import { districtOf } from '@/utils/districtMatch';
+import { districtAboutValues, districtName as localDistrictName } from '@/lib/districtInfo';
+import { splitLangPath } from '@/lib/langPath';
 import NotFound from './NotFound';
 
 /**
@@ -54,7 +56,8 @@ function resolvePage(pathname: string, slug: string | undefined): BrowsePage | n
 export default function BrowseAnimals() {
   const { pathname } = useLocation();
   const { district } = useParams<{ district?: string }>();
-  const page = resolvePage(pathname, district);
+  // /si/adopt/galle and /adopt/galle are the same page in another language
+  const page = resolvePage(splitLangPath(pathname).path, district);
   if (!page) return <NotFound />;
   // Keyed by page so filters reset when moving between listing pages.
   return <BrowseView key={page.path} page={page} />;
@@ -62,7 +65,9 @@ export default function BrowseAnimals() {
 
 /** Crawlable links to every listing page (species, lost pets, all 25 districts) plus a report CTA. */
 function ExploreLinks({ page }: { page: BrowsePage }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // District pages: a short local intro (province and main towns) so the 25 pages aren't near-duplicates
+  const about = page.district && districtAboutValues(page.district.slug, i18n?.language);
   const current = page.path;
   const lost = page.postType === 'lost';
   const districtBase = lost ? '/lost-pets' : '/adopt';
@@ -74,6 +79,11 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
     }`;
   return (
     <nav aria-labelledby="explore-heading" className="mt-12 pt-8 border-t border-border/50 space-y-5">
+      {about && (
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          {t(page.postType === 'lost' ? 'browse.lostDistrictAbout' : 'browse.districtAbout', about)}
+        </p>
+      )}
       <h2 id="explore-heading" className="text-lg md:text-xl font-heading font-bold">{t('browse.exploreTitle')}</h2>
       <div className="flex flex-wrap gap-2">
         <Link to="/adopt/dogs" className={linkClass('/adopt/dogs')}>{t('browse.adoptDog')}</Link>
@@ -81,7 +91,7 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
         <Link to="/lost-pets" className={linkClass('/lost-pets')}>{t('browse.lostTab')}</Link>
         <Link
           to={lost ? '/report?type=lost' : '/report'}
-          className="text-xs font-bold px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/5 text-rose-600 hover:bg-rose-500/10 transition-colors"
+          className="text-xs font-bold px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/5 text-rose-700 hover:bg-rose-500/10 transition-colors"
         >
           {t('browse.reportCta')}
         </Link>
@@ -90,7 +100,7 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
       <ul className="flex flex-wrap gap-2">
         {DISTRICTS.map(({ name, slug }) => (
           <li key={slug}>
-            <Link to={`${districtBase}/${slug}`} className={linkClass(`${districtBase}/${slug}`)}>{name}</Link>
+            <Link to={`${districtBase}/${slug}`} className={linkClass(`${districtBase}/${slug}`)}>{localDistrictName(slug, i18n?.language) ?? name}</Link>
           </li>
         ))}
       </ul>
@@ -98,8 +108,40 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
   );
 }
 
+/**
+ * Cards rendered at first, and added per scroll step. Rendering all ~100 cards at
+ * once kept phones busy for close to a second (Lighthouse "Total Blocking Time").
+ */
+const CARD_BATCH = 20;
+
+/** Shows `step` more items each time the sentinel element nears the viewport. */
+function useIncrementalCount(total: number, step: number, resetKey: string) {
+  const [count, setCount] = useState(step);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setCount(step), [resetKey, step]);
+  const hasMore = count < total;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el) return;
+    // No IntersectionObserver (very old browsers, tests): just show everything
+    if (typeof IntersectionObserver === 'undefined') {
+      setCount(total);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setCount((c) => c + step);
+      },
+      { rootMargin: '800px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, count, total, step]);
+  return { count, hasMore, sentinelRef };
+}
+
 function BrowseView({ page }: { page: BrowsePage }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const postType = page.postType;
   // On /animals, /adopt/dogs and /adopt/cats the species filter *is* the page, so
@@ -136,11 +178,19 @@ function BrowseView({ page }: { page: BrowsePage }) {
     return list;
   }, [allAnimals, districtName, period]);
 
+  const { count: shownCount, hasMore, sentinelRef } = useIncrementalCount(
+    animals?.length ?? 0,
+    CARD_BATCH,
+    [page.path, type, status, period, search].join('|'),
+  );
+
   // An empty district page is thin content: keep it out of search results until it has listings.
   const emptyDistrictPage =
     !!page.district && !isLoading && animals?.length === 0 &&
     status === 'waiting' && type === 'all' && period === 'any' && !search;
-  const meta: PageMeta = PAGE_META[page.path];
+  const meta: PageMeta = pageMeta(page.path, i18n?.language);
+  /** District name in the page language (Sinhala / Tamil pages are indexed separately) */
+  const districtLabel = page.district ? localDistrictName(page.district.slug, i18n?.language) ?? page.district.name : undefined;
   usePageMeta(emptyDistrictPage ? { ...meta, noindex: true } : meta);
 
   const lost = postType === 'lost';
@@ -179,11 +229,11 @@ function BrowseView({ page }: { page: BrowsePage }) {
           {postType === 'lost'
             ? (status === 'adopted'
                 ? t('browse.reunitedTitle')
-                : page.district ? t('browse.lostDistrictTitle', { district: page.district.name }) : t('browse.lostTitle'))
+                : page.district ? t('browse.lostDistrictTitle', { district: districtLabel }) : t('browse.lostTitle'))
             : status === 'adopted'
               ? t('browse.adoptedTitle')
               : page.district
-                ? t('browse.districtTitle', { district: page.district.name })
+                ? t('browse.districtTitle', { district: districtLabel })
                 : page.species === 'dog'
                   ? t('browse.dogsTitle')
                   : page.species === 'cat'
@@ -194,11 +244,11 @@ function BrowseView({ page }: { page: BrowsePage }) {
           {postType === 'lost'
             ? (status === 'adopted'
                 ? t('browse.reunitedSubtitle')
-                : page.district ? t('browse.lostDistrictSubtitle', { district: page.district.name }) : t('browse.lostSubtitle'))
+                : page.district ? t('browse.lostDistrictSubtitle', { district: districtLabel }) : t('browse.lostSubtitle'))
             : status === 'adopted'
               ? t('browse.adoptedSubtitle')
               : page.district
-                ? t('browse.districtSubtitle', { district: page.district.name })
+                ? t('browse.districtSubtitle', { district: districtLabel })
                 : page.species === 'dog'
                   ? t('browse.dogsSubtitle')
                   : page.species === 'cat'
@@ -281,7 +331,7 @@ function BrowseView({ page }: { page: BrowsePage }) {
           value={page.district?.slug ?? 'all'}
           tone={tone}
           onChange={onLocationChange}
-          options={[{ value: 'all', label: t('browse.allLocations') }, ...DISTRICTS.map(d => ({ value: d.slug, label: d.name }))]}
+          options={[{ value: 'all', label: t('browse.allLocations') }, ...DISTRICTS.map(d => ({ value: d.slug, label: localDistrictName(d.slug, i18n?.language) ?? d.name }))]}
         />
         <FilterDropdown
           icon={Calendar}
@@ -313,9 +363,10 @@ function BrowseView({ page }: { page: BrowsePage }) {
       {/* Results count */}
       {!isLoading && animals && (
         <div className="browse-results-bar">
-          <p className="text-xs text-muted-foreground">
+          {/* h2 so the card titles (h3) follow a valid heading order; same look as before */}
+          <h2 className="text-xs font-normal tracking-normal text-muted-foreground">
             {t('browse.found', { count: animals.length })}
-          </p>
+          </h2>
         </div>
       )}
 
@@ -328,17 +379,13 @@ function BrowseView({ page }: { page: BrowsePage }) {
         </div>
       ) : animals && animals.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-3 xl:gap-4 contain-layout">
-          {animals.map((animal, i) => (
-            <motion.div
-              key={animal.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04, ease: "easeOut" }}
-              className="transform-gpu will-change-[transform,opacity] h-full"
-            >
-              <AnimalCard animal={animal} />
-            </motion.div>
+          {animals.slice(0, shownCount).map((animal, i) => (
+            <div key={animal.id} className="motion-safe:animate-page-in h-full">
+              {/* First row: the LCP photo is one of these, so don't lazy-load it */}
+              <AnimalCard animal={animal} priority={i < 2 ? 'high' : i < 5} />
+            </div>
           ))}
+          {hasMore && <div ref={sentinelRef} className="col-span-full h-px" aria-hidden="true" />}
         </div>
       ) : (
         <EmptyState
@@ -366,12 +413,7 @@ function TabLink({ to, active, tone, icon: Icon, label, shortLabel }: { to: stri
       <span className="truncate sm:hidden">{shortLabel}</span>
       <span className="truncate hidden sm:inline">{label}</span>
       {active && (
-        <motion.span
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.2 }}
-          className={`absolute -bottom-px inset-x-3 h-1 rounded-full origin-left ${barClass}`}
-        />
+        <span className={`absolute -bottom-px inset-x-3 h-1 rounded-full ${barClass}`} />
       )}
     </Link>
   );

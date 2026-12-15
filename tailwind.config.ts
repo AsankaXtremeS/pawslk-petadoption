@@ -3,7 +3,7 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
-  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx,js}"],
   prefix: "",
   theme: {
     container: {
@@ -118,6 +118,20 @@ export default {
           "0%": { transform: "translateY(100%)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
         },
+        // Route change. Never starts fully transparent, so the page still counts as painted for LCP.
+        "page-in": {
+          "0%": { opacity: "0.6", transform: "translateY(6px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "doodle": {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "33%": { transform: "translateY(-6px) rotate(4deg)" },
+          "66%": { transform: "translateY(-3px) rotate(-4deg)" },
+        },
+        "paw-pulse": {
+          "0%, 100%": { transform: "scale(1) rotate(0deg)", opacity: "0.3" },
+          "50%": { transform: "scale(1.2) rotate(10deg)", opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -128,6 +142,9 @@ export default {
         "float": "float 3s ease-in-out infinite",
         "pulse-soft": "pulse-soft 2s ease-in-out infinite",
         "slide-up": "slide-up 0.4s ease-out forwards",
+        "page-in": "page-in 0.2s ease-out",
+        "doodle": "doodle 7s ease-in-out infinite",
+        "paw-pulse": "paw-pulse 1.5s ease-in-out infinite",
       },
     },
   },

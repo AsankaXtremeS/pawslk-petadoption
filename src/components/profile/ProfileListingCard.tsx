@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { motion } from 'framer-motion';
 import {
   FaTrash as Trash,
@@ -14,7 +14,7 @@ import {
 } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import type { Animal } from '@/hooks/useAnimals';
-import { parsePhotoUrls } from '@/utils/imageCompression';
+import { parsePhotoUrls } from '@/utils/photoUrls';
 import { getDateLocale } from '@/lib/utils';
 import {
   AlertDialog,

@@ -4,10 +4,12 @@ import LostPetsCarousel from '@/components/home/LostPetsCarousel';
 import RecentAnimals from '@/components/home/RecentAnimals';
 import AboutFaqSection from '@/components/home/AboutFaqSection';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { PAGE_META } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
+import { useTranslation } from 'react-i18next';
 
 export default function Index() {
-  usePageMeta(PAGE_META['/']);
+  const { i18n } = useTranslation();
+  usePageMeta(pageMeta('/', i18n?.language));
   const { data: animals, isLoading } = useWaitingAnimals();
   const { data: lostAnimals } = useLostAnimals();
   return (

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { useNavigate } from '@/components/LocalizedLink';
 import { FaRegComment as CommentIcon, FaPaperPlane as SendIcon, FaTrashAlt as TrashIcon } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -85,11 +84,9 @@ export default function CommentsSection({ animalId, commentCount }: CommentsSect
       <div className="space-y-4 max-h-[400px] overflow-y-auto pr-1 hide-scrollbar">
         {comments && comments.length > 0 ? (
           comments.map((comment) => (
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
+            <div
               key={comment.id}
-              className="flex gap-3 group"
+              className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-2 flex gap-3 group"
             >
               <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-black shrink-0 border border-primary/5 shadow-sm">
                 {comment.user?.name.charAt(0).toUpperCase() || '?'}
@@ -118,7 +115,7 @@ export default function CommentsSection({ animalId, commentCount }: CommentsSect
                   {comment.content}
                 </p>
               </div>
-            </motion.div>
+            </div>
           ))
         ) : (
           <div className="text-center py-8 bg-muted/20 dark:bg-muted/5 rounded-2xl border border-dashed border-border/30">
@@ -164,7 +161,7 @@ export default function CommentsSection({ animalId, commentCount }: CommentsSect
             className="absolute inset-0 bg-background/50 dark:bg-black/50 backdrop-blur-[1px] flex items-center justify-center rounded-2xl cursor-pointer group"
             onClick={goToLogin}
           >
-            <div className="bg-background border shadow-md px-4 py-2 rounded-full text-xs font-black text-primary group-hover:scale-105 transition-transform">
+            <div className="bg-background border shadow-md px-4 py-2 rounded-full text-xs font-black text-teal-700 group-hover:scale-105 transition-transform">
               {t('detail.loginToComment')}
             </div>
           </div>

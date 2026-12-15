@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { supabase, createSecureClient, createRecoveryClient } from '@/utils/supabase';
+// supabase-js (~45 KB gzip) is imported on demand so it isn't part of the app's entry chunk.
+const loadSupabase = () => import('@/utils/supabase');
 import { normalizeEmail } from '@/utils/recovery';
 
 export interface UserData {
@@ -99,8 +100,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!storedToken) return;
     let cancelled = false;
-    createSecureClient(storedToken)
-      .rpc('get_my_profile')
+    loadSupabase()
+      .then(({ createSecureClient }) => createSecureClient(storedToken).rpc('get_my_profile'))
       .then(({ data, error }) => {
         if (!cancelled && !error && Array.isArray(data) && data.length === 0) {
           clearUser();
@@ -116,8 +117,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
     setRecoveryEmail(undefined);
     if (!storedToken) return;
     let cancelled = false;
-    createSecureClient(storedToken)
-      .rpc('get_my_recovery_email')
+    loadSupabase()
+      .then(({ createSecureClient }) => createSecureClient(storedToken).rpc('get_my_recovery_email'))
       .then(({ data, error }) => {
         // On error (offline, or the DB migration isn't applied yet) stay "unknown"
         if (cancelled || error) return;
@@ -133,6 +134,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const registerUser = useCallback(async (data: Omit<UserData, 'id' | 'userToken'> & { password: string }): Promise<UserData> => {
     const cleanMobile = data.mobile.replace(/\s/g, '');
 
+    const { supabase } = await loadSupabase();
     const { data: result, error } = await supabase
       .rpc('secure_register', {
         p_name: data.name,
@@ -157,6 +159,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const loginByMobile = useCallback(async (mobile: string, password: string): Promise<UserData> => {
     const cleanMobile = mobile.replace(/\s/g, '');
 
+    const { supabase } = await loadSupabase();
     const { data: result, error } = await supabase
       .rpc('secure_login', { p_mobile: cleanMobile, p_password: password });
 
@@ -178,6 +181,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   ): Promise<UserData> => {
     if (!user) throw new Error('Not logged in');
 
+    const { createSecureClient } = await loadSupabase();
     const secureClient = createSecureClient(user.userToken);
 
     // Build DB-compatible update object
@@ -212,6 +216,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const deleteAccount = useCallback(async (): Promise<void> => {
     if (!user) throw new Error('Not logged in');
 
+    const { createSecureClient } = await loadSupabase();
     const secureClient = createSecureClient(user.userToken);
 
     const { error } = await secureClient
@@ -231,6 +236,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const updatePassword = useCallback(async (currentPassword: string, newPassword: string): Promise<void> => {
     if (!user) throw new Error('Not logged in');
 
+    const { createSecureClient } = await loadSupabase();
     const secureClient = createSecureClient(user.userToken);
 
     const { data: newToken, error } = await secureClient
@@ -256,6 +262,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const verifyCurrentPassword = useCallback(async (password: string): Promise<boolean> => {
     if (!user) throw new Error('Not logged in');
 
+    const { supabase } = await loadSupabase();
     const { data, error } = await supabase.rpc('secure_login', { p_mobile: user.mobile, p_password: password });
     if (error) throw new Error(error.message || 'Failed to check password');
     return Array.isArray(data) && data.length > 0;
@@ -271,6 +278,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const linkRecoveryEmail = useCallback(async (email: string, code: string, currentPassword: string): Promise<string> => {
     if (!user) throw new Error('Not logged in');
 
+    const { createRecoveryClient } = await loadSupabase();
     const client = createRecoveryClient({ userToken: user.userToken });
     const { error: verifyError } = await client.auth.verifyOtp({
       email: normalizeEmail(email),
@@ -295,6 +303,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const unlinkRecoveryEmail = useCallback(async (): Promise<void> => {
     if (!user) throw new Error('Not logged in');
 
+    const { createSecureClient } = await loadSupabase();
     const { error } = await createSecureClient(user.userToken).rpc('unlink_recovery_email');
     if (error) throw new Error(error.message || 'Failed to remove recovery email');
     setRecoveryEmail(null);

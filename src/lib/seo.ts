@@ -1,6 +1,9 @@
 // Shared SEO config. Used at runtime by usePageMeta and at build time by the
 // prerender plugin in vite.config.ts — keep this file free of browser-only code.
 import { ADOPT_CRUMB, HOME_CRUMB, type PageMeta } from './seo-core.js';
+import { GUIDES } from '../content/guides';
+import { baseLang, languageAlternates, localizePath } from './langPath';
+import { localizedCrumbName, localizedMeta } from './seoLocales';
 
 export {
   SITE_URL,
@@ -35,8 +38,10 @@ export const DISTRICTS = [
 export const POPULAR_DISTRICTS = ['colombo', 'gampaha', 'kandy', 'galle', 'kurunegala', 'kalutara', 'matara', 'jaffna'];
 
 export const findDistrict = (slug: string | undefined) => DISTRICTS.find((d) => d.slug === slug);
+export const findDistrictByName = (name: string | undefined) => (name ? DISTRICTS.find((d) => d.name === name) : undefined);
 
 const LOST_CRUMB = { name: 'Lost Pets', path: '/lost-pets' };
+const GUIDES_CRUMB = { name: 'Guides', path: '/guides' };
 
 const districtMeta = (name: string, slug: string): PageMeta => ({
   title: `Free Dogs & Cats for Adoption in ${name} | PawConnect`,
@@ -52,7 +57,7 @@ const lostDistrictMeta = (name: string, slug: string): PageMeta => ({
   breadcrumbs: [HOME_CRUMB, LOST_CRUMB, { name: `${name} District`, path: `/lost-pets/${slug}` }],
 });
 
-/** Indexable public routes. Each is prerendered to static HTML and listed in public/sitemap.xml. */
+/** Indexable public routes. Each is prerendered to static HTML and listed in sitemap.xml (src/lib/sitemap.ts). */
 export const PAGE_META: Record<string, PageMeta> = {
   '/': DEFAULT_META,
   '/animals': {
@@ -85,6 +90,25 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/adopt/${slug}`, districtMeta(name, slug)])),
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/lost-pets/${slug}`, lostDistrictMeta(name, slug)])),
+  '/guides': {
+    title: 'Pet Adoption & Care Guides for Sri Lanka | PawConnect',
+    description:
+      'Practical guides for pet owners in Sri Lanka: adopting a dog or cat, what to do with a stray, finding a lost pet and puppy and kitten vaccinations.',
+    path: '/guides',
+    breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB],
+  },
+  ...Object.fromEntries(
+    GUIDES.map((g) => [
+      `/guides/${g.slug}`,
+      {
+        title: `${g.title} | PawConnect`,
+        description: g.description,
+        path: `/guides/${g.slug}`,
+        type: 'article' as const,
+        breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB, { name: g.title, path: `/guides/${g.slug}` }],
+      },
+    ]),
+  ),
   '/dashboard': {
     title: 'Rescue Impact Dashboard | PawConnect',
     description:
@@ -112,6 +136,27 @@ export const PAGE_META: Record<string, PageMeta> = {
 };
 
 /**
+ * PAGE_META for `path` (without a language prefix) in the visitor's language.
+ * Translated pages (see langPath.ts) get the /si or /ta URL, translated title,
+ * description and breadcrumbs, and hreflang alternates; others are unchanged.
+ */
+export function pageMeta(path: string, lng?: string): PageMeta {
+  const base = PAGE_META[path];
+  const alternates = languageAlternates(path);
+  if (!base || !alternates) return base;
+  const lang = baseLang(lng);
+  if (lang === 'en') return { ...base, locale: 'en', alternates };
+  return {
+    ...base,
+    ...localizedMeta(path, lang),
+    path: localizePath(path, lang),
+    locale: lang,
+    alternates,
+    breadcrumbs: base.breadcrumbs?.map((c) => ({ name: localizedCrumbName(c.name, lang, path), path: localizePath(c.path, lang) })),
+  };
+}
+
+/**
  * Private and account pages. Prerendered with noindex in the HTML itself so
  * Google drops them from results. They must NOT be blocked in robots.txt, or
  * Google can't crawl them to see the noindex.
@@ -123,6 +168,18 @@ const noindexPage = (path: string, title: string): PageMeta => ({
   noindex: true,
 });
 
+/**
+ * Unknown URLs. Prerendered to 404.html, which Vercel serves with a real 404
+ * status for anything that isn't a file, function or rewrite (no SPA catch-all,
+ * so missing pages aren't "soft 404s"). The app then shows its Not Found page.
+ */
+export const NOT_FOUND_META: PageMeta = {
+  title: 'Page Not Found | PawConnect',
+  description: DEFAULT_META.description,
+  path: '/404',
+  noindex: true,
+};
+
 export const NOINDEX_META: Record<string, PageMeta> = {
   '/login': noindexPage('/login', 'Log In'),
   '/register': noindexPage('/register', 'Sign Up'),
@@ -130,4 +187,5 @@ export const NOINDEX_META: Record<string, PageMeta> = {
   '/report': noindexPage('/report', 'Report a Stray or Lost Pet'),
   '/profile': noindexPage('/profile', 'My Profile'),
   '/notifications': noindexPage('/notifications', 'Notifications'),
+  '/admin/articles': noindexPage('/admin/articles', 'Manage Articles'),
 };

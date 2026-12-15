@@ -21,6 +21,9 @@ test.describe('Report Animal', () => {
   test('should submit the report form successfully', async ({ page }) => {
     await page.goto('/report');
 
+    // First step: choose the listing type
+    await page.getByRole('button', { name: /Report a Stray/ }).click();
+
     // Wait for form to be visible by waiting for the location input ID we added
     const locationInput = page.locator('#report-location');
     await locationInput.waitFor({ state: 'visible', timeout: 15000 });

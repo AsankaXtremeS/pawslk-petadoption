@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/components/LocalizedLink';
 import { motion } from 'framer-motion';
 import { FaExclamationTriangle as AlertTriangle, FaTrash as Trash } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';

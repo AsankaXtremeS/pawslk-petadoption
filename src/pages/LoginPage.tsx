@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import '../welcome.css';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate, Link } from '@/components/LocalizedLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaPaw as PawPrint, FaArrowLeft as ArrowLeft, FaArrowRight as ArrowRight, FaPhone as Phone, FaLock as Lock, FaEye as Eye, FaEyeSlash as EyeSlash } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';

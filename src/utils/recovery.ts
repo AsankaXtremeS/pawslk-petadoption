@@ -1,4 +1,5 @@
-import { createRecoveryClient } from '@/utils/supabase';
+// supabase-js is imported on demand so it stays out of the app's entry chunk (main.tsx uses this file).
+const loadSupabase = () => import('@/utils/supabase');
 
 /** Route of the page the reset email links to. Must be in Supabase Auth's redirect URL allow-list. */
 export const RESET_PASSWORD_PATH = '/reset-password';
@@ -82,6 +83,7 @@ export function redirectStrayRecoveryLink(): void {
  * whether the email exists, so the UI must always show a neutral message.
  */
 export async function requestPasswordReset(email: string): Promise<void> {
+  const { createRecoveryClient } = await loadSupabase();
   const client = createRecoveryClient();
   const { error } = await client.auth.resetPasswordForEmail(normalizeEmail(email), {
     redirectTo: `${window.location.origin}${RESET_PASSWORD_PATH}`,
@@ -91,6 +93,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
 /** Email a one-time code to verify a recovery email (creates the Auth identity if needed). */
 export async function sendRecoveryEmailCode(email: string): Promise<void> {
+  const { createRecoveryClient } = await loadSupabase();
   const client = createRecoveryClient();
   const { error } = await client.auth.signInWithOtp({
     email: normalizeEmail(email),

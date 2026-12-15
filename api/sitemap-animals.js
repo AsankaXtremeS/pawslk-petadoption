@@ -1,6 +1,9 @@
 // Vercel Function: serves /sitemap-animals.xml (see rewrite in vercel.json).
+// Pets adopted/reunited long ago are noindexed (isLongClosed) and left out.
 // Lists every public animal page so search engines can discover /animals/:id,
 // which a static sitemap can't know about. Cached at the CDN for an hour.
+
+import { isLongClosed } from '../src/lib/seo-core.js';
 
 const SITE_URL = 'https://pawconnect.lk';
 const PAGE_SIZE = 1000; // Supabase's default max rows per request
@@ -24,7 +27,7 @@ async function fetchAnimals(supabaseUrl, apiKey) {
   const rows = [];
   for (let from = 0; from < MAX_URLS; from += PAGE_SIZE) {
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/animals?select=id,created_at,adopted_at,photo_url&order=created_at.desc`,
+      `${supabaseUrl}/rest/v1/animals?select=id,created_at,is_adopted,adopted_at,photo_url&order=created_at.desc`,
       { headers: { apikey: apiKey, Range: `${from}-${from + PAGE_SIZE - 1}` } },
     );
     if (!res.ok) throw new Error(`Supabase responded ${res.status}`);
@@ -53,7 +56,7 @@ export async function GET() {
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n' +
       '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
-      animals.map(toUrlEntry).join('\n') +
+      animals.filter((a) => !isLongClosed(a)).map(toUrlEntry).join('\n') +
       '\n</urlset>\n';
 
     return new Response(xml, {
@@ -70,4 +73,10 @@ export async function GET() {
       headers: { 'Retry-After': '3600', 'Cache-Control': 'no-store' },
     });
   }
+}
+
+// Some crawlers and sitemap validators probe with HEAD first; answer it like GET, without the body.
+export async function HEAD(request) {
+  const res = await GET(request);
+  return new Response(null, { status: res.status, headers: res.headers });
 }
