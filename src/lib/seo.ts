@@ -1,6 +1,7 @@
 // Shared SEO config. Used at runtime by usePageMeta and at build time by the
 // prerender plugin in vite.config.ts — keep this file free of browser-only code.
 import { ADOPT_CRUMB, HOME_CRUMB, type PageMeta } from './seo-core.js';
+import { GUIDES } from '../content/guides';
 
 export {
   SITE_URL,
@@ -35,8 +36,10 @@ export const DISTRICTS = [
 export const POPULAR_DISTRICTS = ['colombo', 'gampaha', 'kandy', 'galle', 'kurunegala', 'kalutara', 'matara', 'jaffna'];
 
 export const findDistrict = (slug: string | undefined) => DISTRICTS.find((d) => d.slug === slug);
+export const findDistrictByName = (name: string | undefined) => (name ? DISTRICTS.find((d) => d.name === name) : undefined);
 
 const LOST_CRUMB = { name: 'Lost Pets', path: '/lost-pets' };
+const GUIDES_CRUMB = { name: 'Guides', path: '/guides' };
 
 const districtMeta = (name: string, slug: string): PageMeta => ({
   title: `Free Dogs & Cats for Adoption in ${name} | PawConnect`,
@@ -52,7 +55,7 @@ const lostDistrictMeta = (name: string, slug: string): PageMeta => ({
   breadcrumbs: [HOME_CRUMB, LOST_CRUMB, { name: `${name} District`, path: `/lost-pets/${slug}` }],
 });
 
-/** Indexable public routes. Each is prerendered to static HTML and listed in public/sitemap.xml. */
+/** Indexable public routes. Each is prerendered to static HTML and listed in sitemap.xml (src/lib/sitemap.ts). */
 export const PAGE_META: Record<string, PageMeta> = {
   '/': DEFAULT_META,
   '/animals': {
@@ -85,6 +88,25 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/adopt/${slug}`, districtMeta(name, slug)])),
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/lost-pets/${slug}`, lostDistrictMeta(name, slug)])),
+  '/guides': {
+    title: 'Pet Adoption & Care Guides for Sri Lanka | PawConnect',
+    description:
+      'Practical guides for pet owners in Sri Lanka: adopting a dog or cat, what to do with a stray, finding a lost pet and puppy and kitten vaccinations.',
+    path: '/guides',
+    breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB],
+  },
+  ...Object.fromEntries(
+    GUIDES.map((g) => [
+      `/guides/${g.slug}`,
+      {
+        title: `${g.title} | PawConnect`,
+        description: g.description,
+        path: `/guides/${g.slug}`,
+        type: 'article' as const,
+        breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB, { name: g.title, path: `/guides/${g.slug}` }],
+      },
+    ]),
+  ),
   '/dashboard': {
     title: 'Rescue Impact Dashboard | PawConnect',
     description:

@@ -3,6 +3,7 @@ import { supabase, createSecureClient } from '@/utils/supabase';
 import { useEffect } from 'react';
 import { uploadToCloudinary } from '@/utils/cloudinary';
 import { ANIMAL_DATA_ID } from '@/lib/seo-core.js';
+import { takeListingPrefetch } from '@/lib/listingPrefetch.js';
 
 export type Animal = {
   id: string;
@@ -40,6 +41,16 @@ export function useAnimals(filters?: { type?: string; gender?: string; status?: 
   return useQuery({
     queryKey: ['animals', filters],
     queryFn: async () => {
+      // Listing pages start their default query from an inline script, before this code loads
+      const prefetched = await takeListingPrefetch(filters)?.catch(() => null);
+      if (prefetched) {
+        return prefetched.map((animal: Record<string, any>) => ({
+          ...animal,
+          reaction_count: animal.reaction_count?.[0]?.count || 0,
+          comment_count: animal.comment_count?.[0]?.count || 0,
+        })) as Animal[];
+      }
+
       let query = supabase.from('animals').select('*, reaction_count:animal_reactions(count), comment_count:animal_comments(count)').order('created_at', { ascending: false });
 
       if (filters?.type && filters.type !== 'all') {

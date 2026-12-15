@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { animalCategory, getAnimalMeta } from '@/lib/seo';
+import { useDistrictOf } from '@/hooks/useDistrictOf';
 
 // Same colours as the pet cards: green for adoption posts, dark red for lost posts.
 const GREEN = 'bg-[#0f5a2c] hover:bg-[#0b4a23] text-white';
@@ -58,6 +59,7 @@ export default function AnimalDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: animal, isLoading } = useAnimal(id!);
   const { data: related, isLoading: relatedLoading } = useRelatedAnimals(animal);
+  const district = useDistrictOf(animal?.location_name);
   const markAdopted = useMarkAdopted();
   const deleteAnimal = useDeleteAnimal();
   const { user } = useUser();
@@ -159,6 +161,12 @@ export default function AnimalDetail() {
   const TypeIcon = animal.type === 'dog' ? Dog : Cat;
   const isLost = animal.post_type === 'lost';
   const animalTitle = t((isLost ? 'common.lostTitle.' : 'common.animalTitle.') + animal.type, { location: animal.location_name });
+  // The location links to its district's listing page (internal links help those pages rank)
+  const locationText = district ? (
+    <Link to={`${isLost ? '/lost-pets' : '/adopt'}/${district.slug}`} className="hover:underline" title={`${isLost ? 'Lost pets' : 'Pets for adoption'} in ${district.name}`}>
+      {animal.location_name}
+    </Link>
+  ) : animal.location_name;
   const category = animalCategory(animal);
   const categoryLabel = isLost ? t('browse.lostTab') : animal.type === 'cat' ? t('browse.catsCrumb') : t('browse.dogsCrumb');
   const phone = formatPhone(animal.contact_number);
@@ -363,7 +371,7 @@ export default function AnimalDetail() {
                 {/* Phones: one quiet line instead of the pills */}
                 <p className="md:hidden mt-1.5 flex items-start gap-1.5 text-[13px] text-muted-foreground">
                   <MapPin className="h-3 w-3 mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{animal.location_name} · {t('detail.postedOn', { date: postedDate })}</span>
+                  <span>{locationText} · {t('detail.postedOn', { date: postedDate })}</span>
                 </p>
               </div>
 
@@ -379,7 +387,7 @@ export default function AnimalDetail() {
               </dl>
 
               <ul className="hidden md:flex mt-4 flex-wrap gap-2">
-                <FactChip Icon={MapPin}>{animal.location_name}</FactChip>
+                <FactChip Icon={MapPin}>{locationText}</FactChip>
                 {showContact && (
                   <FactChip Icon={PhoneIcon}>
                     <a href={`tel:${phone}`} className="hover:underline">{phone}</a>

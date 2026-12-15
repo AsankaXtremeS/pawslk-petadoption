@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { DISTRICTS, PAGE_META, findDistrict, type PageMeta } from '@/lib/seo';
 import { districtOf } from '@/utils/districtMatch';
+import { districtAboutValues } from '@/lib/districtInfo';
 import NotFound from './NotFound';
 
 /**
@@ -61,7 +62,9 @@ export default function BrowseAnimals() {
 
 /** Crawlable links to every listing page (species, lost pets, all 25 districts) plus a report CTA. */
 function ExploreLinks({ page }: { page: BrowsePage }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // District pages: a short local intro (province and main towns) so the 25 pages aren't near-duplicates
+  const about = page.district && districtAboutValues(page.district.slug, i18n?.language);
   const current = page.path;
   const lost = page.postType === 'lost';
   const districtBase = lost ? '/lost-pets' : '/adopt';
@@ -73,6 +76,11 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
     }`;
   return (
     <nav aria-labelledby="explore-heading" className="mt-12 pt-8 border-t border-border/50 space-y-5">
+      {about && (
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          {t(page.postType === 'lost' ? 'browse.lostDistrictAbout' : 'browse.districtAbout', about)}
+        </p>
+      )}
       <h2 id="explore-heading" className="text-lg md:text-xl font-heading font-bold">{t('browse.exploreTitle')}</h2>
       <div className="flex flex-wrap gap-2">
         <Link to="/adopt/dogs" className={linkClass('/adopt/dogs')}>{t('browse.adoptDog')}</Link>

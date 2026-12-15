@@ -26,6 +26,8 @@ const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const AboutUs = lazyPage(() => import("./pages/AboutUs"));
 const ContactUs = lazyPage(() => import("./pages/ContactUs"));
 const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
+const Guides = lazyPage(() => import("./pages/Guides"));
+const GuideArticle = lazyPage(() => import("./pages/GuideArticle"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
 /** Path patterns → page, in the same order as <AppRoutes>. Used only for preloading. */
@@ -46,14 +48,16 @@ const ROUTE_PAGES: [string, { preload: () => Promise<unknown> }][] = [
   ["/about", AboutUs],
   ["/contact", ContactUs],
   ["/privacy", PrivacyPolicy],
+  ["/guides", Guides],
+  ["/guides/:slug", GuideArticle],
 ];
 
 /** Loads the page component for `pathname` (and NotFound for unknown paths) so rendering it doesn't suspend. */
 export function preloadRoute(pathname: string): Promise<unknown> {
   const match = ROUTE_PAGES.find(([pattern]) => matchPath(pattern, pathname));
   const pages: { preload: () => Promise<unknown> }[] = [match ? match[1] : NotFound];
-  // Browse pages render NotFound for an unknown district slug
-  if (match?.[1] === BrowseAnimals) pages.push(NotFound);
+  // Browse and guide pages render NotFound for an unknown slug
+  if (match?.[1] === BrowseAnimals || match?.[1] === GuideArticle) pages.push(NotFound);
   return Promise.all(pages.map((p) => p.preload()));
 }
 
@@ -138,6 +142,8 @@ export function AppRoutes() {
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/guides" element={<Guides />} />
+          <Route path="/guides/:slug" element={<GuideArticle />} />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />

@@ -2,17 +2,36 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DISTRICTS, NOINDEX_META, NOT_FOUND_META, PAGE_META, findDistrict } from './seo';
-import { animalDataScript, animalPageBody, detailPhotoUrl, fillShellMain, getAnimalMeta, injectMeta, socialImageUrl } from './seo-core.js';
+import { animalDataScript, animalPageBody, detailPhotoUrl, fillShellMain, getAnimalMeta, injectMeta, isLongClosed, socialImageUrl } from './seo-core.js';
 import { getThumbnailUrl } from '@/utils/cloudinary';
+import { activeDistricts, buildSitemap, sitemapRoutes } from './sitemap';
 
 const root = resolve(__dirname, '../..');
 const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8');
 
 describe('PAGE_META', () => {
-  it('is fully listed in public/sitemap.xml', () => {
-    const sitemap = readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8');
+  it('is fully listed in the generated sitemap when the database is unavailable', () => {
+    const sitemap = buildSitemap(sitemapRoutes(null), '2026-12-15');
     const locs = [...sitemap.matchAll(/<loc>https:\/\/pawconnect\.lk([^<]*)<\/loc>/g)].map((m) => m[1]);
     expect(new Set(locs)).toEqual(new Set(Object.keys(PAGE_META)));
+  });
+
+  it('lists only district pages that have open listings', () => {
+    const active = activeDistricts([
+      { location_name: 'Galle', post_type: 'adopt' },
+      { location_name: 'Kandy', post_type: 'lost' },
+      { location_name: null, post_type: 'adopt' },
+    ]);
+    const routes = sitemapRoutes(active);
+    expect(routes).toContain('/adopt/galle');
+    expect(routes).not.toContain('/adopt/kandy');
+    expect(routes).toContain('/lost-pets/kandy');
+    expect(routes).not.toContain('/lost-pets/galle');
+    // Non-district pages are always listed
+    for (const r of ['/', '/animals', '/adopt/dogs', '/adopt/cats', '/lost-pets', '/about']) expect(routes).toContain(r);
+    const xml = buildSitemap(routes, '2026-12-15');
+    expect(xml).toContain('<loc>https://pawconnect.lk/adopt/galle</loc>\n    <lastmod>2026-12-15</lastmod>');
+    expect(xml).toContain('<loc>https://pawconnect.lk/about</loc>\n  </url>');
   });
 
   it('has a page for every district', () => {
@@ -38,6 +57,19 @@ describe('NOINDEX_META', () => {
       expect(PAGE_META[route]).toBeUndefined();
       expect(robots).not.toMatch(new RegExp(`^Disallow: ${route}$`, 'm'));
     }
+  });
+});
+
+describe('closed pets', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.parse('2026-12-15T00:00:00Z');
+  const adopted = (daysAgo: number) => ({ is_adopted: true, adopted_at: new Date(now - daysAgo * day).toISOString() });
+
+  it('are noindexed 90 days after closing', () => {
+    expect(isLongClosed(adopted(30), now)).toBe(false);
+    expect(isLongClosed(adopted(91), now)).toBe(true);
+    expect(isLongClosed({ is_adopted: false, adopted_at: null }, now)).toBe(false);
+    expect(isLongClosed({ is_adopted: true, adopted_at: null }, now)).toBe(false);
   });
 });
 

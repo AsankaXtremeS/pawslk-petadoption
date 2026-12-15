@@ -80,9 +80,20 @@ export function animalCategory(animal) {
     : { name: 'Dogs for Adoption', path: '/adopt/dogs' };
 }
 
+/** Adopted / reunited pets drop out of search results this long after closing, so results favour pets still looking. */
+export const CLOSED_NOINDEX_DAYS = 90;
+
+/** True for an adopted (or reunited) pet whose post closed more than CLOSED_NOINDEX_DAYS ago. */
+export function isLongClosed(animal, now = Date.now()) {
+  if (!animal?.is_adopted || !animal.adopted_at) return false;
+  const closedAt = new Date(animal.adopted_at).getTime();
+  return Number.isFinite(closedAt) && now - closedAt > CLOSED_NOINDEX_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /**
  * SEO meta for /animals/:id. Always English to match <html lang="en"> in the
- * static HTML. Pass null/undefined for a missing animal (noindex).
+ * static HTML. Pass null/undefined for a missing animal (noindex). Pets closed
+ * long ago stay viewable but are noindexed (see isLongClosed).
  */
 export function getAnimalMeta(animal, id) {
   const path = `/animals/${id}`;
@@ -113,6 +124,7 @@ export function getAnimalMeta(animal, id) {
     image: socialImageUrl(original),
     preloadImage: detailPhotoUrl(original),
     type: 'article',
+    noindex: isLongClosed(animal),
     breadcrumbs: [HOME_CRUMB, animalCategory(animal), { name: heading, path }],
   };
 }

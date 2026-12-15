@@ -11,6 +11,14 @@ import i18n, { i18nReady } from './i18n/config';
 import { AppProviders, AppRoutes, preloadRoute } from './App';
 
 export { PAGE_META, NOT_FOUND_META } from './lib/seo';
+export { listingFiltersFor, prefetchScript } from './lib/listingPrefetch.js';
+export { activeDistricts, buildSitemap, sitemapRoutes } from './lib/sitemap';
+
+/** For the listing pages' inline prefetch. The publishable key is public (it is in the app bundle too). */
+export const SUPABASE = {
+  supabaseUrl: import.meta.env.VITE_SUPABASE_URL as string,
+  apiKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
+};
 
 export async function render(url: string): Promise<string> {
   await i18nReady;

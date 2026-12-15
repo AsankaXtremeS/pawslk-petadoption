@@ -241,6 +241,7 @@
     "catsSubtitle": "Rescued cats and kittens looking for a loving home. Adoption on PawConnect is free — පූස් පැටව් නොමිලේ.",
     "districtTitle": "Dogs & Cats for Adoption in {{district}}",
     "districtSubtitle": "Pets waiting for a home in {{district}} District, including rescued strays. Contact the owner directly — adoption is free.",
+    "districtAbout": "PawConnect lists free dogs, puppies, cats and kittens from across {{district}} District in the {{province}} Province, including {{towns}}. Every post is shared by a local owner or rescuer, so you can contact them directly and arrange to meet the pet nearby.",
     "lostTitle": "Lost & Found Pets in Sri Lanka",
     "lostSubtitle": "Help us find lost pets in your neighbourhood.",
     "reunitedTitle": "Found & Reunited Pets",
@@ -260,6 +261,7 @@
     "noAdoptedYet": "No adopted pets yet.",
     "lostDistrictTitle": "Lost & Found Pets in {{district}}",
     "lostDistrictSubtitle": "Lost pet alerts from {{district}} District. Seen one of these pets? Contact the owner directly.",
+    "lostDistrictAbout": "Lost and found pet alerts from across {{district}} District in the {{province}} Province, including {{towns}}. If your dog or cat has gone missing in the area, check the latest posts here and share a free alert with your neighbours.",
     "lostByDistrict": "Lost pets by district",
     "reportCta": "Report a stray or lost pet",
     "tabAvailable": "Available Pets",
@@ -540,5 +542,13 @@
     "sessionExpired": "Your session has expired. Please log in again.",
     "network": "Network error. Check your connection and try again.",
     "timeout": "The request timed out. Please try again."
+  },
+  "guides": {
+    "title": "Pet Guides",
+    "subtitle": "Practical help for adopting, rescuing and caring for dogs and cats in Sri Lanka.",
+    "read": "Read guide",
+    "updated": "Updated {{date}}",
+    "more": "More guides",
+    "englishOnly": "This guide is available in English only for now."
   }
 }

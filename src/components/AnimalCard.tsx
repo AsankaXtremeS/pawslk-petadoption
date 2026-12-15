@@ -12,6 +12,7 @@ import {
 import type { Animal } from '@/hooks/useAnimals';
 import { getPrimaryPhotoUrl } from '@/utils/photoUrls';
 import { getThumbnailSrcSet, getThumbnailUrl } from '@/utils/cloudinary';
+import { CARD_SIZES, CARD_WIDTHS } from '@/lib/listingPrefetch.js';
 import { formatPhone, getDateLocale } from '@/lib/utils';
 
 /*
@@ -20,9 +21,6 @@ import { formatPhone, getDateLocale } from '@/lib/utils';
  * 5 on laptops (~190-245px). Phones get compact rounded-rectangle buttons with
  * short labels; wider cards get the pill buttons from the design.
  */
-/** Card widths: ~50vw on phones, 1/3 on tablets, 1/5 on laptops (see the grids). */
-const CARD_SIZES = '(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw';
-
 interface AnimalCardProps {
   animal: Animal;
   /**
@@ -38,7 +36,8 @@ function AnimalCard({ animal, priority = false }: AnimalCardProps) {
   const detailPath = `/animals/${animal.id}`;
   const rawPhoto = getPrimaryPhotoUrl(animal.photo_url);
   const primaryPhoto = getThumbnailUrl(rawPhoto, 400);
-  const photoSrcSet = getThumbnailSrcSet(rawPhoto, [280, 400, 560]);
+  // Same widths/sizes as the listing pages' photo preload (src/lib/listingPrefetch.js)
+  const photoSrcSet = getThumbnailSrcSet(rawPhoto, CARD_WIDTHS);
   const isLost = animal.post_type === 'lost';
   const isClosed = animal.is_adopted; // adopted, or reunited for lost pets
   // No Call button once the pet has found its home / family

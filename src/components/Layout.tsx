@@ -238,6 +238,9 @@ export default function Layout() {
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Resources</h4>
               <ul className="space-y-2">
                 <li>
+                  <Link to="/guides" className="text-[13px] text-muted-foreground hover:text-primary transition-colors">Pet Guides</Link>
+                </li>
+                <li>
                   <Link to="/about" className="text-[13px] text-muted-foreground hover:text-primary transition-colors">About Us</Link>
                 </li>
                 <li>
@@ -305,6 +308,7 @@ export default function Layout() {
           </div>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-muted-foreground font-semibold">
             <Link to="/dashboard" className="hover:text-primary transition-colors">{t('nav.stats')}</Link>
+            <Link to="/guides" className="hover:text-primary transition-colors">Pet Guides</Link>
             <Link to="/about" className="hover:text-primary transition-colors">About Us</Link>
             <Link to="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
             <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
