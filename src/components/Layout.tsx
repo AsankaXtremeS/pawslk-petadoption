@@ -5,7 +5,7 @@ import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as G
 import { useUser } from '@/contexts/UserContext';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
-import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, FaRegBell as Bell } from 'react-icons/fa';
+import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, FaRegBell as Bell, FaBookOpen as BookOpen } from 'react-icons/fa';
 import RecoveryEmailBanner from './RecoveryEmailBanner';
 import { PageFallback } from './LoadingScreen';
 import { CONTACT } from '@/lib/constants';
@@ -60,12 +60,15 @@ const footerDistricts = [
 
 const isBrowsePath = (p: string) => p === '/animals' || p.startsWith('/adopt');
 const isLostPath = (p: string) => p.startsWith('/lost-pets');
+const isGuidesPath = (p: string) => p.startsWith('/guides');
 
-// Desktop header text links. Stats is linked from the footer only.
-const headerLinks = [
+// Desktop header text links. Stats is linked from the footer only. About is
+// only shown from 1280px: below that the Tamil labels don't fit (it's in the footer).
+const headerLinks: { to: string; labelKey: string; isActive: (p: string) => boolean; wideOnly?: boolean }[] = [
   { to: '/animals', labelKey: 'nav.adopt', isActive: isBrowsePath },
   { to: '/lost-pets', labelKey: 'nav.lostPets', isActive: isLostPath },
-  { to: '/about', labelKey: 'nav.about', isActive: (p: string) => p === '/about' },
+  { to: '/guides', labelKey: 'nav.articles', isActive: isGuidesPath },
+  { to: '/about', labelKey: 'nav.about', isActive: (p: string) => p === '/about', wideOnly: true },
 ];
 
 // Mobile bottom tab bar (the profile/login tab is rendered after these).
@@ -112,7 +115,7 @@ export default function Layout() {
               {headerLinks.map(link => {
                 const active = link.isActive(path);
                 return (
-                  <li key={link.to}>
+                  <li key={link.to} className={link.wideOnly ? 'hidden xl:list-item' : undefined}>
                     <Link
                       to={link.to}
                       aria-current={active ? 'page' : undefined}
@@ -175,6 +178,16 @@ export default function Layout() {
 
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
+            {/* Articles / guides: icon only, there's no room for a Sinhala or Tamil word here */}
+            <Link
+              to="/guides"
+              aria-label={t('nav.articles')}
+              title={t('nav.articles')}
+              aria-current={isGuidesPath(path) ? 'page' : undefined}
+              className={`relative p-2 -mr-1 rounded-full transition-colors ${isGuidesPath(path) ? 'bg-primary/10 text-teal-700' : 'text-foreground hover:bg-muted/50'}`}
+            >
+              <BookOpen className="h-5 w-5" />
+            </Link>
             <Notifications />
           </div>
         </div>
