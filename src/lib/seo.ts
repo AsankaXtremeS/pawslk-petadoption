@@ -187,4 +187,5 @@ export const NOINDEX_META: Record<string, PageMeta> = {
   '/report': noindexPage('/report', 'Report a Stray or Lost Pet'),
   '/profile': noindexPage('/profile', 'My Profile'),
   '/notifications': noindexPage('/notifications', 'Notifications'),
+  '/admin/articles': noindexPage('/admin/articles', 'Manage Articles'),
 };

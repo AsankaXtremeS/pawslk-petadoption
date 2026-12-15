@@ -20,6 +20,7 @@ import EmailSettings from '@/components/profile/EmailSettings';
 import DangerZone from '@/components/profile/DangerZone';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { NOINDEX_META } from '@/lib/seo';
+import { useIsAdmin } from '@/hooks/useArticles';
 
 export default function Profile() {
   usePageMeta(NOINDEX_META['/profile']);
@@ -27,6 +28,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, clearUser } = useUser();
+  const { data: isAdmin } = useIsAdmin();
   const { data: userAnimals, isLoading: animalsLoading } = useUserAnimals(user?.id);
   const deleteAnimal = useDeleteAnimal();
   const toggleStatus = useMarkAdopted();
@@ -108,6 +110,14 @@ export default function Profile() {
 
         {/* Settings Sections */}
         <div className="flex flex-col gap-3">
+
+          {/* Admins only (users.is_admin): the article editor */}
+          {isAdmin && (
+            <Link to="/admin/articles" className="flex items-center justify-between bg-card border rounded-2xl px-4 py-3.5 font-bold text-sm hover:border-primary/40 transition-colors">
+              Manage articles
+              <span aria-hidden="true" className="text-teal-700">→</span>
+            </Link>
+          )}
 
           <PhoneSettings user={user} />
           <LanguageSettings user={user} />

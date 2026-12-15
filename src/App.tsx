@@ -29,6 +29,7 @@ const ContactUs = lazyPage(() => import("./pages/ContactUs"));
 const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
 const Guides = lazyPage(() => import("./pages/Guides"));
 const GuideArticle = lazyPage(() => import("./pages/GuideArticle"));
+const AdminArticles = lazyPage(() => import("./pages/AdminArticles"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
 /** Path patterns → page, in the same order as <AppRoutes>. Used only for preloading. */
@@ -51,6 +52,7 @@ const ROUTE_PAGES: [string, { preload: () => Promise<unknown> }][] = [
   ["/privacy", PrivacyPolicy],
   ["/guides", Guides],
   ["/guides/:slug", GuideArticle],
+  ["/admin/articles", AdminArticles],
 ];
 
 /** Loads the page component for `pathname` (and NotFound for unknown paths) so rendering it doesn't suspend. */
@@ -168,6 +170,17 @@ export function AppRoutes() {
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/guides" element={<Guides />} />
           <Route path="/guides/:slug" element={<GuideArticle />} />
+          {/* Articles written at /admin/articles can have Sinhala / Tamil versions */}
+          <Route path="/si/guides/:slug" element={<GuideArticle />} />
+          <Route path="/ta/guides/:slug" element={<GuideArticle />} />
+          <Route
+            path="/admin/articles"
+            element={
+              <ProtectedRoute>
+                <AdminArticles />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Catch-all */}
           <Route path="*" element={<NotFound />} />

@@ -44,16 +44,21 @@ export function localizePath(to: string, lang: string | undefined | null): strin
   const pathname = i === -1 ? to : to.slice(0, i);
   const rest = i === -1 ? '' : to.slice(i);
   const { path } = splitLangPath(pathname);
+  // Untranslated pages keep their URL as given (e.g. an article's /si/guides/... link)
+  if (!isLocalizedPath(path)) return to;
   const l = baseLang(lang);
-  if (l === 'en' || !isLocalizedPath(path)) return path + rest;
+  if (l === 'en') return path + rest;
   return `/${l}${path === '/' ? '' : path}${rest}`;
 }
 
-/** The URL language of a translated page: the prefix, or English when there is none. Undefined for untranslated pages. */
+/**
+ * The language a URL is in: its /si or /ta prefix (translated pages and
+ * articles), English for an unprefixed translated page, undefined otherwise.
+ */
 export function pageLangFromUrl(pathname: string): Lang | undefined {
   const { lang, path } = splitLangPath(pathname);
-  if (!isLocalizedPath(path)) return undefined;
-  return lang ?? 'en';
+  if (lang) return lang;
+  return isLocalizedPath(path) ? 'en' : undefined;
 }
 
 /** All language URLs of a translated page (for hreflang), keyed by language. */

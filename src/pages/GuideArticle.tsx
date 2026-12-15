@@ -1,11 +1,13 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { Link } from '@/components/LocalizedLink';
 import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PAGE_META, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo';
-import { GUIDES, findGuide, type GuideBlock } from '@/content/guides';
+import { GUIDES, findGuide, type Guide, type GuideBlock } from '@/content/guides';
+import { splitLangPath } from '@/lib/langPath';
 import NotFound from './NotFound';
+import WrittenArticle from './WrittenArticle';
 
 function Block({ block }: { block: GuideBlock }) {
   if (block.type === 'p') return <p>{block.text}</p>;
@@ -19,14 +21,23 @@ function Block({ block }: { block: GuideBlock }) {
   );
 }
 
-/** /guides/:slug */
+/**
+ * /guides/:slug — a built-in guide (src/content/guides.ts, English only), or an
+ * article written at /admin/articles, which can also be at /si/… and /ta/….
+ */
 export default function GuideArticle() {
   const { slug } = useParams<{ slug: string }>();
+  const { pathname } = useLocation();
+  const lang = splitLangPath(pathname).lang ?? 'en';
   const guide = findGuide(slug);
-  const path = `/guides/${slug}`;
-  usePageMeta(guide ? PAGE_META[path] : null);
+  if (guide) return lang === 'en' ? <BuiltInGuide guide={guide} /> : <NotFound />;
+  return <WrittenArticle slug={slug ?? ''} lang={lang} />;
+}
+
+function BuiltInGuide({ guide }: { guide: Guide }) {
+  const path = `/guides/${guide.slug}`;
+  usePageMeta(PAGE_META[path]);
   const { t, i18n } = useTranslation();
-  if (!guide) return <NotFound />;
 
   const englishOnly = (i18n?.language || 'en').split('-')[0] !== 'en';
   const updated = new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

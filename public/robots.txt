@@ -82,3 +82,4 @@ Disallow: /*?*gclid=
 
 Sitemap: https://pawconnect.lk/sitemap.xml
 Sitemap: https://pawconnect.lk/sitemap-animals.xml
+Sitemap: https://pawconnect.lk/sitemap-articles.xml

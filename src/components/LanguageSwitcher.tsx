@@ -28,10 +28,16 @@ export default function LanguageSwitcher({ mini = false }: { mini?: boolean }) {
 
   const handleLanguageChange = async (code: string) => {
     setIsOpen(false);
-    // Translated pages have one URL per language: go to this page's URL in `code`
-    // (App's LanguageSync then switches the language). Other pages just switch.
-    if (pageLangFromUrl(pathname)) {
+    // Pages with a URL per language list them as hreflang alternates (usePageMeta):
+    // go to this page's URL in `code` (App's LanguageSync then switches the language).
+    const alternate = document.head.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${code}"]`);
+    const target = alternate ? new URL(alternate.href).pathname : undefined;
+    if (target && target !== pathname) {
+      navigate(target + search + hash);
+    } else if (pageLangFromUrl(pathname) && splitLangPath(pathname).lang !== undefined && !alternate) {
+      // A prefixed page without that language (e.g. an article not translated into it): English version
       navigate(localizePath(splitLangPath(pathname).path, code) + search + hash);
+      i18n.changeLanguage(code);
     } else {
       i18n.changeLanguage(code);
     }

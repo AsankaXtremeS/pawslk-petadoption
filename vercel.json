@@ -10,6 +10,22 @@
     {
       "source": "/animals/:id",
       "destination": "/api/animal-page?id=:id"
+    },
+    {
+      "source": "/sitemap-articles.xml",
+      "destination": "/api/sitemap-articles"
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "/api/article-page?slug=:slug"
+    },
+    {
+      "source": "/si/guides/:slug",
+      "destination": "/api/article-page?slug=:slug&lang=si"
+    },
+    {
+      "source": "/ta/guides/:slug",
+      "destination": "/api/article-page?slug=:slug&lang=ta"
     }
   ],
   "headers": [
