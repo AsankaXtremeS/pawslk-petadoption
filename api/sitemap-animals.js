@@ -71,3 +71,9 @@ export async function GET() {
     });
   }
 }
+
+// Some crawlers and sitemap validators probe with HEAD first; answer it like GET, without the body.
+export async function HEAD(request) {
+  const res = await GET(request);
+  return new Response(null, { status: res.status, headers: res.headers });
+}

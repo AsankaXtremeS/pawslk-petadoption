@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import Layout from "@/components/Layout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -62,7 +61,8 @@ function AppContent() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Main app pages — rendered WITH the Layout (navbar, footer, bottom tabs) */}
+          {/* Main app pages — rendered WITH the Layout (navbar, footer, bottom tabs).
+              Layout has its own Suspense around the page, so the header stays on screen while a page chunk loads. */}
           <Route element={<Layout />}>
             {/* Public routes — accessible to everyone */}
             <Route path="/" element={<Index />} />
@@ -119,14 +119,12 @@ function AppContent() {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Sonner />
-      <UserProvider>
-        <AppContent />
-        <Analytics />
-        <SpeedInsights />
-      </UserProvider>
-    </TooltipProvider>
+    <Sonner />
+    <UserProvider>
+      <AppContent />
+      <Analytics />
+      <SpeedInsights />
+    </UserProvider>
   </QueryClientProvider>
 );
 

@@ -10,8 +10,8 @@ import {
   FaPhoneAlt as PhoneIcon,
 } from 'react-icons/fa';
 import type { Animal } from '@/hooks/useAnimals';
-import { getPrimaryPhotoUrl } from '@/utils/imageCompression';
-import { getThumbnailUrl } from '@/utils/cloudinary';
+import { getPrimaryPhotoUrl } from '@/utils/photoUrls';
+import { getThumbnailSrcSet, getThumbnailUrl } from '@/utils/cloudinary';
 import { formatPhone, getDateLocale } from '@/lib/utils';
 
 /*
@@ -20,11 +20,25 @@ import { formatPhone, getDateLocale } from '@/lib/utils';
  * 5 on laptops (~190-245px). Phones get compact rounded-rectangle buttons with
  * short labels; wider cards get the pill buttons from the design.
  */
-function AnimalCard({ animal }: { animal: Animal }) {
+/** Card widths: ~50vw on phones, 1/3 on tablets, 1/5 on laptops (see the grids). */
+const CARD_SIZES = '(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 20vw';
+
+interface AnimalCardProps {
+  animal: Animal;
+  /**
+   * The card is in the first row of a listing page, so its photo is likely the
+   * page's LCP element: load it eagerly. `'high'` also raises its fetch priority.
+   */
+  priority?: boolean | 'high';
+}
+
+function AnimalCard({ animal, priority = false }: AnimalCardProps) {
   const { t, i18n } = useTranslation();
 
   const detailPath = `/animals/${animal.id}`;
-  const primaryPhoto = getThumbnailUrl(getPrimaryPhotoUrl(animal.photo_url), 400);
+  const rawPhoto = getPrimaryPhotoUrl(animal.photo_url);
+  const primaryPhoto = getThumbnailUrl(rawPhoto, 400);
+  const photoSrcSet = getThumbnailSrcSet(rawPhoto, [280, 400, 560]);
   const isLost = animal.post_type === 'lost';
   const isClosed = animal.is_adopted; // adopted, or reunited for lost pets
   // No Call button once the pet has found its home / family
@@ -45,9 +59,13 @@ function AnimalCard({ animal }: { animal: Animal }) {
             <img
               src={primaryPhoto}
               alt={t(`common.animalTitle.${animal.type}`, { location: animal.location_name })}
+              srcSet={photoSrcSet}
+              sizes={photoSrcSet ? CARD_SIZES : undefined}
               width="400"
               height="373"
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchpriority={priority === 'high' ? 'high' : undefined}
+              decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (

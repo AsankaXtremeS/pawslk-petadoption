@@ -43,6 +43,16 @@ export function socialImageUrl(url) {
   return `${url.slice(0, at)}${SOCIAL_TRANSFORM}/${url.slice(at)}`;
 }
 
+/**
+ * Main photo URL on the pet detail page. Must stay identical to
+ * getThumbnailUrl(url, 1000) in src/utils/cloudinary.ts (checked by seo.test.ts),
+ * so the <link rel="preload"> in api/animal-page.js is reused by the <img>.
+ */
+export function detailPhotoUrl(url) {
+  if (!url || !url.includes('cloudinary.com') || !url.includes('/upload/')) return url || undefined;
+  return url.replace('/upload/', '/upload/w_1000,c_fill,g_auto,f_auto,q_auto/');
+}
+
 /** True when an image is known to be 1200×630, so og:image:width/height stay accurate. */
 export const isSocialSized = (url) => !url || url === DEFAULT_IMAGE || url.includes(SOCIAL_TRANSFORM);
 
@@ -95,12 +105,13 @@ export function getAnimalMeta(animal, id) {
   const fallback = lost
     ? `Help find this lost ${species.toLowerCase()} last seen in ${place}, Sri Lanka. Share this alert or contact the owner on PawConnect.`
     : `Meet this ${species.toLowerCase()} looking for a loving home in ${place}, Sri Lanka. Adopt for free on PawConnect.`;
-  const photo = socialImageUrl(firstPhoto(animal.photo_url));
+  const original = firstPhoto(animal.photo_url);
   return {
     title: `${heading} | PawConnect`,
     description: truncate(animal.description?.trim() || fallback),
     path,
-    image: photo,
+    image: socialImageUrl(original),
+    preloadImage: detailPhotoUrl(original),
     type: 'article',
     breadcrumbs: [HOME_CRUMB, animalCategory(animal), { name: heading, path }],
   };
@@ -116,12 +127,16 @@ export function pageJsonLdScript(crumbs) {
   return `<script type="application/ld+json" id="${PAGE_JSONLD_ID}">${json}</script>`;
 }
 
+// Head tags in index.html marked data-home-only (the hero image preload) are
+// removed from every other page, where that image isn't shown.
+const HOME_ONLY_TAG = /[ \t]*<link\b[^>]*\bdata-home-only\b[^>]*>\r?\n?/g;
+
 /**
  * Rewrites the SEO tags of the built index.html for one page. Throws if a tag
  * is missing so a changed index.html can't silently ship wrong metadata.
  */
 export function injectMeta(html, meta) {
-  const { title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs } = meta;
+  const { title, description, path = '/', image, type = 'website', noindex = false, breadcrumbs, preloadImage } = meta;
   const img = image || DEFAULT_IMAGE;
   const url = escapeAttr(absoluteUrl(path));
   const t = escapeAttr(title);
@@ -149,6 +164,13 @@ export function injectMeta(html, meta) {
   }, html);
   if (!isSocialSized(img)) {
     out = out.replace(/[ \t]*<meta\s+property="og:image:(?:width|height)"\s+content="[^"]*"\s*\/?>\r?\n?/g, '');
+  }
+  if (path !== '/') {
+    out = out.replace(HOME_ONLY_TAG, '');
+  }
+  if (preloadImage) {
+    // The page's LCP photo: start downloading it before the JS that renders it has loaded
+    out = out.replace('</head>', `  <link rel="preload" as="image" href="${escapeAttr(preloadImage)}" fetchpriority="high" />\n  </head>`);
   }
   if (breadcrumbs?.length) {
     out = out.replace('</head>', `  ${pageJsonLdScript(breadcrumbs)}\n  </head>`);

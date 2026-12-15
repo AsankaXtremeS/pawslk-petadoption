@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { FaPaw as PawPrint, FaChevronLeft as ChevronLeft, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import type { Animal } from '@/hooks/useAnimals';
-import { getPrimaryPhotoUrl } from '@/utils/imageCompression';
+import { getPrimaryPhotoUrl } from '@/utils/photoUrls';
 import { getThumbnailUrl } from '@/utils/cloudinary';
 
 /** Thin horizontal strip of lost-pet alerts shown on the home page. */
@@ -25,7 +25,7 @@ export default function LostPetsCarousel({ animals }: { animals: Animal[] }) {
     <section className="px-4 md:px-0 md:container py-8 border-b border-border/40 bg-rose-500/[0.01] relative overflow-hidden">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
             {t('home.lost.badge')}
           </span>

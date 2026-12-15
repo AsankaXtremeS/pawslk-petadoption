@@ -1,13 +1,47 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, useOutlet } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as Gauge, FaSignOutAlt as LogOut, FaUser as UserIcon, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useUser } from '@/contexts/UserContext';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
-import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker } from 'react-icons/fa';
-import NotificationDropdown from './NotificationDropdown';
+import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, FaRegBell as Bell } from 'react-icons/fa';
 import RecoveryEmailBanner from './RecoveryEmailBanner';
+import { PageFallback } from './LoadingScreen';
 import { CONTACT } from '@/lib/constants';
+
+// The bell pulls in the Radix popover and the Supabase notifications query. It
+// loads once the browser is idle, so it doesn't compete with the page itself.
+// Until then the same closed bell is shown, so nothing moves.
+const NotificationDropdown = lazy(() => import('./NotificationDropdown'));
+const BellPlaceholder = () => (
+  <span className="relative p-2 rounded-full inline-flex" aria-hidden="true">
+    <Bell className="h-5 w-5 text-foreground" />
+  </span>
+);
+
+function useWhenIdle() {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    const done = () => setIdle(true);
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(done, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(done, 2000);
+    return () => clearTimeout(id);
+  }, []);
+  return idle;
+}
+
+const Notifications = () => {
+  const idle = useWhenIdle();
+  if (!idle) return <BellPlaceholder />;
+  return (
+    <Suspense fallback={<BellPlaceholder />}>
+      <NotificationDropdown />
+    </Suspense>
+  );
+};
 
 // Crawlable footer links to the main listing pages.
 const findPetLinks = [
@@ -90,7 +124,7 @@ export default function Layout() {
 
             {isRegistered && user ? (
               <>
-                <NotificationDropdown />
+                <Notifications />
                 <Link
                   to="/profile"
                   className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-full hover:bg-muted/60 transition-colors"
@@ -136,7 +170,7 @@ export default function Layout() {
 
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            <NotificationDropdown />
+            <Notifications />
           </div>
         </div>
       </div>
@@ -144,17 +178,10 @@ export default function Layout() {
       {/* Page content */}
       <main className="flex-1 pb-20 md:pb-0">
         <RecoveryEmailBanner />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-          >
-            {outlet}
-          </motion.div>
-        </AnimatePresence>
+        {/* CSS fade on route change (was framer-motion, which then had to load before any page could paint) */}
+        <div key={location.pathname} className="motion-safe:animate-page-in">
+          <Suspense fallback={<PageFallback />}>{outlet}</Suspense>
+        </div>
       </main>
 
       {/* Footer — desktop only */}
@@ -286,7 +313,7 @@ export default function Layout() {
             <p className="text-[10px] text-muted-foreground font-medium">
               © {new Date().getFullYear()} All rights reserved.
             </p>
-            <p className="text-[9px] text-muted-foreground/60">
+            <p className="text-[10px] text-muted-foreground">
               Developed by <span className="font-bold">Asanka Sampath</span>
             </p>
           </div>
@@ -309,7 +336,7 @@ export default function Layout() {
                     `}>
                       <Icon className="h-6 w-6 text-primary-foreground" />
                     </div>
-                    <span className={`text-[10px] mt-2 font-black tracking-tight text-center w-full px-1 line-clamp-1 ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+                    <span className={`text-[10px] mt-2 font-black tracking-tight text-center w-full px-1 line-clamp-1 ${isActive ? 'text-teal-700' : 'text-muted-foreground'}`}>
                       {t(labelKey)}
                     </span>
                   </Link>
@@ -326,7 +353,7 @@ export default function Layout() {
                   `}>
                     <Icon className={`h-5 w-5 transition-transform ${isActive ? 'scale-110' : ''}`} />
                   </div>
-                  <span className={`text-[10px] mt-1 font-bold text-center w-full px-1 line-clamp-1 ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className={`text-[10px] mt-1 font-bold text-center w-full px-1 line-clamp-1 ${isActive ? 'text-teal-700' : 'text-muted-foreground'}`}>
                     {t(labelKey)}
                   </span>
                 </Link>
@@ -350,7 +377,7 @@ export default function Layout() {
                   <UserIcon className={`h-5 w-5 transition-colors ${location.pathname === '/profile' ? 'text-primary' : 'text-muted-foreground'}`} />
                 )}
               </div>
-              <span className={`text-[10px] mt-1 font-bold text-center w-full px-1 line-clamp-1 ${location.pathname === '/profile' ? 'text-primary' : 'text-muted-foreground'}`}>
+              <span className={`text-[10px] mt-1 font-bold text-center w-full px-1 line-clamp-1 ${location.pathname === '/profile' ? 'text-teal-700' : 'text-muted-foreground'}`}>
                 {isRegistered ? t('common.profile') : t('common.login')}
               </span>
             </Link>

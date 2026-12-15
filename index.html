@@ -12,30 +12,23 @@
     />
     <meta name="theme-color" content="#f5f3f0" />
 
-    <!-- Preconnects -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Font loads without blocking first paint (display=swap shows system text until it arrives) -->
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&display=swap"
-      onload="this.onload=null;this.rel='stylesheet'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&display=swap"
-      />
-    </noscript>
+    <!-- Preconnects: listing data (Supabase API) and pet photos (Cloudinary) are needed before LCP.
+         The Nunito font is self-hosted (src/index.css), served from /assets with the app. -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+    <link rel="preconnect" href="https://res.cloudinary.com" />
+    <!-- Hero image: the home page's LCP. data-home-only = removed from every other page's HTML (src/lib/seo-core.js). -->
     <link
       rel="preload"
       as="image"
       href="/Hero.webp"
       type="image/webp"
       fetchpriority="high"
+      data-home-only
     />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Primary SEO Meta Tags -->
     <title>PawConnect — Free Pet Adoption &amp; Lost Pets in Sri Lanka</title>
@@ -136,7 +129,7 @@
       }
     </script>
 
-    <!-- Structured Data: WebSite with SearchAction -->
+    <!-- Structured Data: WebSite -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -179,7 +172,28 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static app shell: painted as soon as the CSS arrives, before any JS runs (early FCP).
+           React replaces it on mount. Keep the classes in sync with the bars in src/components/Layout.tsx. -->
+      <div class="min-h-[100dvh] flex flex-col bg-background">
+        <header class="hidden md:block sticky top-3 z-50 px-4 mb-10">
+          <div class="container max-w-6xl flex items-center justify-between gap-4 h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full pl-4 lg:pl-5 pr-2 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5">
+            <a href="/" class="flex items-center gap-2 shrink-0" aria-label="PawConnect home">
+              <span class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-md"><svg viewBox="0 0 512 512" width="1em" height="1em" fill="currentColor" class="h-4 w-4 text-primary-foreground" aria-hidden="true"><path d="M256 224c-79.41 0-192 122.76-192 200.25 0 34.9 26.81 55.75 71.74 55.75 48.84 0 81.09-25.08 120.26-25.08 39.51 0 71.85 25.08 120.26 25.08 44.93 0 71.74-20.85 71.74-55.75C448 346.76 335.41 224 256 224zm-147.28-12.61c-10.4-34.65-42.44-57.09-71.56-50.13-29.12 6.96-44.29 40.69-33.89 75.34 10.4 34.65 42.44 57.09 71.56 50.13 29.12-6.96 44.29-40.69 33.89-75.34zm84.72-20.78c30.94-8.14 46.42-49.94 34.58-93.36s-46.52-72.01-77.46-63.87-46.42 49.94-34.58 93.36c11.84 43.42 46.53 72.02 77.46 63.87zm281.39-29.34c-29.12-6.96-61.15 15.48-71.56 50.13-10.4 34.65 4.77 68.38 33.89 75.34 29.12 6.96 61.15-15.48 71.56-50.13 10.4-34.65-4.77-68.38-33.89-75.34zm-156.27 29.34c30.94 8.14 65.62-20.45 77.46-63.87 11.84-43.42-3.64-85.21-34.58-93.36s-65.62 20.45-77.46 63.87c-11.84 43.42 3.64 85.22 34.58 93.36z"/></svg></span>
+              <span class="hidden lg:inline font-heading text-xl font-black text-foreground tracking-tight">PawConnect</span>
+            </a>
+          </div>
+        </header>
+        <div class="md:hidden sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-border/30 px-5 pt-3 pb-1">
+          <div class="flex items-center justify-between h-11">
+            <a href="/" class="flex items-center" aria-label="Home">
+              <span class="w-10 h-10 rounded-full bg-primary flex items-center justify-center shadow-sm"><svg viewBox="0 0 512 512" width="1em" height="1em" fill="currentColor" class="h-5.5 w-5.5 text-primary-foreground" aria-hidden="true"><path d="M256 224c-79.41 0-192 122.76-192 200.25 0 34.9 26.81 55.75 71.74 55.75 48.84 0 81.09-25.08 120.26-25.08 39.51 0 71.85 25.08 120.26 25.08 44.93 0 71.74-20.85 71.74-55.75C448 346.76 335.41 224 256 224zm-147.28-12.61c-10.4-34.65-42.44-57.09-71.56-50.13-29.12 6.96-44.29 40.69-33.89 75.34 10.4 34.65 42.44 57.09 71.56 50.13 29.12-6.96 44.29-40.69 33.89-75.34zm84.72-20.78c30.94-8.14 46.42-49.94 34.58-93.36s-46.52-72.01-77.46-63.87-46.42 49.94-34.58 93.36c11.84 43.42 46.53 72.02 77.46 63.87zm281.39-29.34c-29.12-6.96-61.15 15.48-71.56 50.13-10.4 34.65 4.77 68.38 33.89 75.34 29.12 6.96 61.15-15.48 71.56-50.13 10.4-34.65-4.77-68.38-33.89-75.34zm-156.27 29.34c30.94 8.14 65.62-20.45 77.46-63.87 11.84-43.42-3.64-85.21-34.58-93.36s-65.62 20.45-77.46 63.87c-11.84 43.42 3.64 85.22 34.58 93.36z"/></svg></span>
+            </a>
+          </div>
+        </div>
+        <main class="flex-1 min-h-[100dvh]"></main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
 
     <!-- SEO Fallback: Crawlable content for search engines that don't execute JavaScript -->

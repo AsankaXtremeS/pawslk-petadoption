@@ -84,3 +84,9 @@ export async function GET(request) {
     return htmlResponse(injectMeta(shell, meta), 200, 'no-store');
   }
 }
+
+// Link checkers and some crawlers use HEAD: same status and headers as GET, no body.
+export async function HEAD(request) {
+  const res = await GET(request);
+  return new Response(null, { status: res.status, headers: res.headers });
+}

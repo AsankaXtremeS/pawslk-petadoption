@@ -123,6 +123,18 @@ const noindexPage = (path: string, title: string): PageMeta => ({
   noindex: true,
 });
 
+/**
+ * Unknown URLs. Prerendered to 404.html, which Vercel serves with a real 404
+ * status for anything that isn't a file, function or rewrite (no SPA catch-all,
+ * so missing pages aren't "soft 404s"). The app then shows its Not Found page.
+ */
+export const NOT_FOUND_META: PageMeta = {
+  title: 'Page Not Found | PawConnect',
+  description: DEFAULT_META.description,
+  path: '/404',
+  noindex: true,
+};
+
 export const NOINDEX_META: Record<string, PageMeta> = {
   '/login': noindexPage('/login', 'Log In'),
   '/register': noindexPage('/register', 'Sign Up'),

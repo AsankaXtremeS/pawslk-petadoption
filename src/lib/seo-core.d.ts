@@ -17,6 +17,8 @@ export interface PageMeta {
   noindex?: boolean;
   /** Emitted as BreadcrumbList structured data. */
   breadcrumbs?: Crumb[];
+  /** Server HTML only: the page's LCP image, emitted as <link rel="preload" fetchpriority="high">. */
+  preloadImage?: string;
 }
 
 export interface AnimalSeoFields {
@@ -41,6 +43,7 @@ export function absoluteUrl(path: string): string;
 export function truncate(text: string, max?: number): string;
 export function firstPhoto(photoUrl: string | null | undefined): string | undefined;
 export function socialImageUrl(url: string | null | undefined): string | undefined;
+export function detailPhotoUrl(url: string | null | undefined): string | undefined;
 export function isSocialSized(url: string | undefined): boolean;
 export function breadcrumbJsonLd(crumbs: Crumb[]): Record<string, unknown>;
 export function pageJsonLdScript(crumbs: Crumb[]): string;

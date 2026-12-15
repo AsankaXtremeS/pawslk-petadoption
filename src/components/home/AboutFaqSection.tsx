@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FaPaw as PawPrint, FaSearch as Search, FaCamera as Camera, FaChartLine as Chart, FaGlobeAsia as Globe, FaQuestionCircle as Question } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 
@@ -96,34 +95,34 @@ export default function AboutFaqSection() {
               {faqs.map((faq, i) => (
                 <div
                   key={i}
-                  className="group bg-card rounded-2xl border px-6 py-4 cursor-pointer hover:border-primary/30 transition-colors shadow-sm"
-                  onClick={() => setOpenFaqIndex(openFaqIndex === i ? null : i)}
+                  className="group bg-card rounded-2xl border px-6 py-4 hover:border-primary/30 transition-colors shadow-sm"
                 >
-                  <div className="flex items-center justify-between text-sm font-bold text-foreground list-none">
+                  <button
+                    type="button"
+                    aria-expanded={openFaqIndex === i}
+                    aria-controls={`faq-answer-${i}`}
+                    onClick={() => setOpenFaqIndex(openFaqIndex === i ? null : i)}
+                    className="w-full flex items-center justify-between text-left text-sm font-bold text-foreground"
+                  >
                     <span>{faq.q}</span>
-                    <motion.span
-                      className="ml-4 text-primary text-lg"
-                      animate={{ rotate: openFaqIndex === i ? 45 : 0 }}
-                      transition={{ duration: 0.2 }}
+                    <span
+                      aria-hidden="true"
+                      className={`ml-4 text-primary text-lg transition-transform duration-200 ${openFaqIndex === i ? 'rotate-45' : ''}`}
                     >
                       +
-                    </motion.span>
+                    </span>
+                  </button>
+                  {/* Answers stay in the DOM (collapsed with CSS), so search and AI crawlers can read them. */}
+                  <div
+                    id={`faq-answer-${i}`}
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${openFaqIndex === i ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                  >
+                    <div className="overflow-hidden" aria-hidden={openFaqIndex !== i}>
+                      <p className="mt-4 text-sm text-muted-foreground leading-relaxed pr-6 border-t pt-4 border-border/50">
+                        {faq.a}
+                      </p>
+                    </div>
                   </div>
-                  <AnimatePresence>
-                    {openFaqIndex === i && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: "easeInOut" }}
-                        className="overflow-hidden"
-                      >
-                        <p className="mt-4 text-sm text-muted-foreground leading-relaxed pr-6 border-t pt-4 border-border/50">
-                          {faq.a}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </div>
               ))}
             </div>

@@ -1,6 +1,5 @@
 import { Fragment, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { FaArrowRight as ArrowRight, FaHeart as HeartPulse, FaPaw as PawPrint, FaUsers as Users, FaPlus as Plus, FaExclamationCircle as ExclamationCircle } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -8,21 +7,13 @@ import { useUserCount } from '@/hooks/useUserCount';
 
 type IconType = ComponentType<{ className?: string }>;
 
-// Heart Outline Doodle component
+// Heart Outline Doodle component. CSS keyframes run on the compositor; the old
+// framer-motion `repeat: Infinity` loop kept the main thread busy on phones.
 const HeartDoodle = ({ className, delay = 0 }: { className?: string; delay?: number }) => (
-  <motion.svg
-    animate={{
-      y: [0, -6, 0],
-      rotate: [0, 4, -4, 0]
-    }}
-    transition={{
-      duration: 3.5,
-      repeat: Infinity,
-      repeatType: "reverse",
-      ease: "easeInOut",
-      delay
-    }}
-    className={className}
+  <svg
+    aria-hidden="true"
+    style={{ animationDelay: `${delay}s` }}
+    className={`motion-safe:animate-doodle ${className ?? ''}`}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -31,7 +22,7 @@ const HeartDoodle = ({ className, delay = 0 }: { className?: string; delay?: num
     strokeLinejoin="round"
   >
     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-  </motion.svg>
+  </svg>
 );
 
 // Text lives under home.actions in the locale files. The adopt card shows the live
@@ -111,8 +102,8 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
 
   return (
     <section className="relative overflow-hidden pt-1 pb-5 md:py-8 bg-[#fafdfc] md:bg-white border-b border-border/20">
-      {/* Soft decorative background glow */}
-      <div className="absolute top-0 right-0 w-[45%] h-[45%] rounded-full bg-[#f4faf7] filter blur-3xl -z-10 opacity-75" />
+      {/* Soft decorative background glow: a radial gradient (a large CSS blur filter was expensive to paint on phones) */}
+      <div className="absolute top-0 right-0 w-[45%] h-[45%] bg-[radial-gradient(closest-side,#f4faf7,transparent)] -z-10 opacity-75" />
 
       {/* Mobile-Only Background Decorative Paw Icon */}
       <div className="md:hidden absolute top-[10%] left-[-30px] text-primary/[0.04] -z-10 -rotate-12 pointer-events-none">
@@ -127,17 +118,12 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
 
             {/* Hero Text */}
             <div className="w-full">
-              {/* Text Block */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="text-center md:text-left flex flex-col items-center md:items-start"
-              >
+              {/* Text Block. No JS fade-in: it's visible in the first paint (LCP). */}
+              <div className="text-center md:text-left flex flex-col items-center md:items-start">
                 {/* Page H1: the keyword-bearing badge. The big tagline below is decorative. */}
                 <h1 className="mb-2.5 md:mb-4">
-                  <Link to="/animals" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-primary text-[10px] sm:text-xs font-bold">
-                    <HeartPulse className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-pulse" />
+                  <Link to="/animals" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-teal-700 text-[10px] sm:text-xs font-bold">
+                    <HeartPulse className="h-3 w-3 sm:h-3.5 sm:w-3.5 motion-safe:animate-pulse" />
                     <span>{t('home.heroH1')}</span>
                   </Link>
                 </h1>
@@ -151,22 +137,22 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
                 <p className="text-xs xs:text-sm md:text-lg text-slate-500 mt-1.5 md:mt-4 max-w-xs md:max-w-xl lg:max-w-2xl leading-relaxed">
                   {t('home.heroSubtitle')}
                 </p>
-              </motion.div>
+              </div>
             </div>
 
-            {/* Mobile-Only Illustration (Vertical Stack, Inline, Centered, Large, Overlapping buttons) */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.10 }}
-              className="md:hidden w-full max-w-[260px] xs:max-w-[320px] aspect-square flex items-center justify-center mx-auto -mb-10 xs:-mb-14 relative z-0 pointer-events-none"
-            >
+            {/* Mobile-Only Illustration (Vertical Stack, Inline, Centered, Large, Overlapping buttons).
+                This is the phone LCP element: visible from the first paint, high priority (preloaded on / only). */}
+            <div className="md:hidden w-full max-w-[260px] xs:max-w-[320px] aspect-square flex items-center justify-center mx-auto -mb-10 xs:-mb-14 relative z-0 pointer-events-none">
               <img
                 src="/Hero.webp"
                 alt=""
+                width="616"
+                height="560"
+                fetchpriority="high"
+                decoding="async"
                 className="object-contain w-full h-full drop-shadow-md"
               />
-            </motion.div>
+            </div>
 
             {/* Quick Action Cards Grid (3 Columns on mobile and desktop) */}
             <div className="grid grid-cols-3 gap-2 md:gap-4 lg:gap-6 mt-2 md:mt-0 relative z-10">
@@ -180,8 +166,8 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
                     <div className={`w-8 h-8 md:w-11 md:h-11 rounded-full ${iconClass} flex items-center justify-center text-white mb-2 md:mb-4 shadow-sm`}>
                       <Icon className="w-4 h-4 md:w-5 md:h-5" />
                     </div>
-                    <h3 className="font-heading text-xs sm:text-sm md:text-lg font-black text-slate-800 mb-0.5 md:mb-1">{t(titleKey)}</h3>
-                    <p className="text-[9px] md:text-xs text-slate-500 leading-snug md:leading-relaxed pr-4 md:pr-8">{desc(t, stats?.waiting)}</p>
+                    <h2 className="font-heading text-xs sm:text-sm md:text-lg font-black text-slate-800 mb-0.5 md:mb-1">{t(titleKey)}</h2>
+                    <p className="text-[9px] md:text-xs text-slate-600 leading-snug md:leading-relaxed pr-4 md:pr-8">{desc(t, stats?.waiting)}</p>
                   </div>
                   <div className={`absolute bottom-2.5 right-2.5 md:bottom-5 md:right-5 w-6 h-6 md:w-8 md:h-8 rounded-full ${arrowClass} flex items-center justify-center group-hover:translate-x-0.5 transition-transform shadow-sm`}>
                     <ArrowRight className="w-3 md:w-3.5 h-3 md:h-3.5" />
@@ -219,12 +205,7 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
           <div className="hidden md:flex md:col-span-5 lg:col-span-5 flex-col items-center justify-center gap-2 lg:gap-0">
 
             {/* Desktop Pet Illustration */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="flex justify-center relative w-full pt-2 pb-0 z-0"
-            >
+            <div className="flex justify-center relative w-full pt-2 pb-0 z-0">
               <div className="relative w-full max-w-[340px] lg:max-w-[420px] xl:max-w-[460px] aspect-square flex items-center justify-center">
                 {/* Circle backdrop */}
                 <div className="absolute inset-0 rounded-full bg-[#ecf7f4]/80 shadow-[0_0_50px_rgba(236,247,244,0.6)] -z-10 scale-[1.05]" />
@@ -239,13 +220,13 @@ export default function HeroSection({ stats, lostCount }: HeroSectionProps) {
                   width="616"
                   height="560"
                   fetchpriority="high"
-                  className="object-contain w-full h-full max-h-[300px] lg:max-h-[380px] xl:max-h-[420px] drop-shadow-2xl animate-float"
+                  className="object-contain w-full h-full max-h-[300px] lg:max-h-[380px] xl:max-h-[420px] drop-shadow-2xl motion-safe:animate-float"
                 />
 
                 {/* Subtle Background Heart Doodle (positioned out of the way) */}
                 <HeartDoodle className="absolute top-[8%] left-[8%] w-5 h-5 text-primary/30" delay={0.5} />
               </div>
-            </motion.div>
+            </div>
 
             {/* Desktop Compact Horizontal Stats Card */}
             <div className="w-full max-w-[340px] lg:max-w-[420px] xl:max-w-[460px] bg-[#0f5143] rounded-[20px] p-3 text-white shadow-md flex items-center justify-around gap-2 lg:gap-4 -mt-5 lg:-mt-7 relative z-10">

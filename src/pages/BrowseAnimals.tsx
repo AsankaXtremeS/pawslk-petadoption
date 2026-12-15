@@ -1,10 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAnimals } from '@/hooks/useAnimals';
 import AnimalCard from '@/components/AnimalCard';
 import EmptyState from '@/components/EmptyState';
 import CityAutocomplete from '@/components/CityAutocomplete';
-import { motion } from 'framer-motion';
 import {
   FaCalendarAlt as Calendar,
   FaMapMarkerAlt as MapPin,
@@ -81,7 +80,7 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
         <Link to="/lost-pets" className={linkClass('/lost-pets')}>{t('browse.lostTab')}</Link>
         <Link
           to={lost ? '/report?type=lost' : '/report'}
-          className="text-xs font-bold px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/5 text-rose-600 hover:bg-rose-500/10 transition-colors"
+          className="text-xs font-bold px-3 py-1.5 rounded-full border border-rose-500/30 bg-rose-500/5 text-rose-700 hover:bg-rose-500/10 transition-colors"
         >
           {t('browse.reportCta')}
         </Link>
@@ -96,6 +95,38 @@ function ExploreLinks({ page }: { page: BrowsePage }) {
       </ul>
     </nav>
   );
+}
+
+/**
+ * Cards rendered at first, and added per scroll step. Rendering all ~100 cards at
+ * once kept phones busy for close to a second (Lighthouse "Total Blocking Time").
+ */
+const CARD_BATCH = 20;
+
+/** Shows `step` more items each time the sentinel element nears the viewport. */
+function useIncrementalCount(total: number, step: number, resetKey: string) {
+  const [count, setCount] = useState(step);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setCount(step), [resetKey, step]);
+  const hasMore = count < total;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el) return;
+    // No IntersectionObserver (very old browsers, tests): just show everything
+    if (typeof IntersectionObserver === 'undefined') {
+      setCount(total);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setCount((c) => c + step);
+      },
+      { rootMargin: '800px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, count, total, step]);
+  return { count, hasMore, sentinelRef };
 }
 
 function BrowseView({ page }: { page: BrowsePage }) {
@@ -135,6 +166,12 @@ function BrowseView({ page }: { page: BrowsePage }) {
     }
     return list;
   }, [allAnimals, districtName, period]);
+
+  const { count: shownCount, hasMore, sentinelRef } = useIncrementalCount(
+    animals?.length ?? 0,
+    CARD_BATCH,
+    [page.path, type, status, period, search].join('|'),
+  );
 
   // An empty district page is thin content: keep it out of search results until it has listings.
   const emptyDistrictPage =
@@ -313,9 +350,10 @@ function BrowseView({ page }: { page: BrowsePage }) {
       {/* Results count */}
       {!isLoading && animals && (
         <div className="browse-results-bar">
-          <p className="text-xs text-muted-foreground">
+          {/* h2 so the card titles (h3) follow a valid heading order; same look as before */}
+          <h2 className="text-xs font-normal tracking-normal text-muted-foreground">
             {t('browse.found', { count: animals.length })}
-          </p>
+          </h2>
         </div>
       )}
 
@@ -328,17 +366,13 @@ function BrowseView({ page }: { page: BrowsePage }) {
         </div>
       ) : animals && animals.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-3 xl:gap-4 contain-layout">
-          {animals.map((animal, i) => (
-            <motion.div
-              key={animal.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04, ease: "easeOut" }}
-              className="transform-gpu will-change-[transform,opacity] h-full"
-            >
-              <AnimalCard animal={animal} />
-            </motion.div>
+          {animals.slice(0, shownCount).map((animal, i) => (
+            <div key={animal.id} className="motion-safe:animate-page-in h-full">
+              {/* First row: the LCP photo is one of these, so don't lazy-load it */}
+              <AnimalCard animal={animal} priority={i < 2 ? 'high' : i < 5} />
+            </div>
           ))}
+          {hasMore && <div ref={sentinelRef} className="col-span-full h-px" aria-hidden="true" />}
         </div>
       ) : (
         <EmptyState
@@ -366,12 +400,7 @@ function TabLink({ to, active, tone, icon: Icon, label, shortLabel }: { to: stri
       <span className="truncate sm:hidden">{shortLabel}</span>
       <span className="truncate hidden sm:inline">{label}</span>
       {active && (
-        <motion.span
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.2 }}
-          className={`absolute -bottom-px inset-x-3 h-1 rounded-full origin-left ${barClass}`}
-        />
+        <span className={`absolute -bottom-px inset-x-3 h-1 rounded-full ${barClass}`} />
       )}
     </Link>
   );

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { FaArrowRight as ArrowRight } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -83,17 +82,14 @@ export default function RecentAnimals({ animals, isLoading }: RecentAnimalsProps
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 lg:gap-3 xl:gap-4 contain-layout">
             {visible.map((animal, i) => (
-              <motion.div
+              <div
                 key={animal.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                // Stagger within each batch only, so later batches don't wait seconds to appear
-                transition={{ delay: (i % PHONE_BATCH) * 0.05, ease: "easeOut" }}
-                // On 3-column tablets the 10th card would sit alone on its own row
-                className={`transform-gpu will-change-[transform,opacity] h-full ${i === 9 ? 'md:max-lg:hidden' : ''}`}
+                // CSS fade-in (was a framer-motion stagger, which kept the main thread busy on phones).
+                // On 3-column tablets the 10th card would sit alone on its own row.
+                className={`motion-safe:animate-page-in h-full ${i === 9 ? 'md:max-lg:hidden' : ''}`}
               >
                 <AnimalCard animal={animal} />
-              </motion.div>
+              </div>
             ))}
           </div>
 

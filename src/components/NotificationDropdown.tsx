@@ -1,5 +1,4 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FaRegBell as Bell, FaHeart as Heart, FaComment as CommentIcon, FaCheckDouble as CheckDouble } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '@/contexts/UserContext';
@@ -67,14 +66,12 @@ export default function NotificationDropdown() {
         <ScrollArea className="max-h-[350px]">
           <div className="flex flex-col">
             {recentNotifications.length > 0 ? (
-              <AnimatePresence initial={false}>
+              <>
                 {recentNotifications.map((notif) => (
-                  <motion.div
+                  <div
                     key={notif.id}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
                     className={`
-                      relative p-3 border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/30
+                      animate-in fade-in-0 slide-in-from-left-2 duration-200 relative p-3 border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/30
                       ${notif.is_read ? 'opacity-60' : 'bg-primary/5'}
                     `}
                     onClick={() => handleNotifClick(notif)}
@@ -108,9 +105,9 @@ export default function NotificationDropdown() {
                         <div className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1" />
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
-              </AnimatePresence>
+              </>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                 <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">

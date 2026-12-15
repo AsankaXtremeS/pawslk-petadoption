@@ -24,8 +24,7 @@ import {
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { parsePhotoUrls } from '@/utils/imageCompression';
+import { parsePhotoUrls } from '@/utils/photoUrls';
 import { useTranslation } from 'react-i18next';
 import { friendlyError } from '@/utils/errors';
 import { formatPhone, getDateLocale, whatsappUrl } from '@/lib/utils';
@@ -211,12 +210,8 @@ export default function AnimalDetail() {
 
       <div className="mt-4 grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ── Main column ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="min-w-0"
-        >
+        {/* No JS fade-in: the main photo is the LCP element and must paint as soon as it loads */}
+        <div className="min-w-0">
           <div className="grid gap-5 md:gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             {/* Gallery + main actions. On phones these wrappers use display: contents so the
                 pieces can be re-ordered (order-*) into: photo, title, facts, about, poster,
@@ -305,10 +300,8 @@ export default function AnimalDetail() {
 
               {/* Adopted / reunited banner */}
               {isAdopted && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="order-6 bg-success/10 border border-success/20 rounded-3xl p-5 text-center"
+                <div
+                  className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 order-6 bg-success/10 border border-success/20 rounded-3xl p-5 text-center"
                 >
                   <p className="text-lg font-heading font-black text-success inline-flex items-center justify-center gap-2">
                     <CircleCheck className="h-5 w-5" />
@@ -357,7 +350,7 @@ export default function AnimalDetail() {
                       iconClassName="h-3.5 w-3.5 mr-2"
                     />
                   )}
-                </motion.div>
+                </div>
               )}
             </div>
 
@@ -444,7 +437,7 @@ export default function AnimalDetail() {
           <div className="mt-8 pt-6 border-t border-border/60">
             <CommentsSection animalId={animal.id} commentCount={animal.comment_count || 0} />
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Sidebar: related pets + banner ── */}
         {/* Stretches to the main column so its bottom edge lines up with the comments box */}

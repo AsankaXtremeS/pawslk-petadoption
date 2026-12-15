@@ -50,6 +50,15 @@ export function getOptimizedUrl(url: string | null): string | null {
 }
 
 /**
+ * `srcset` for a Cloudinary photo at several widths (same crop as getThumbnailUrl),
+ * so phones download a smaller file. Returns undefined for non-Cloudinary URLs.
+ */
+export function getThumbnailSrcSet(url: string | null, widths: number[]): string | undefined {
+  if (!url || !url.includes('cloudinary.com') || !url.includes('/upload/')) return undefined;
+  return widths.map((w) => `${getThumbnailUrl(url, w)} ${w}w`).join(', ');
+}
+
+/**
  * Gets a smaller thumbnail for card views.
  */
 export function getThumbnailUrl(url: string | null, width = 600): string | null {

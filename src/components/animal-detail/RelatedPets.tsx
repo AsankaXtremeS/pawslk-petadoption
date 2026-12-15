@@ -10,7 +10,7 @@ import {
   FaMapMarkerAlt as MapPin,
 } from 'react-icons/fa';
 import type { Animal } from '@/hooks/useAnimals';
-import { getPrimaryPhotoUrl } from '@/utils/imageCompression';
+import { getPrimaryPhotoUrl } from '@/utils/photoUrls';
 import { getThumbnailUrl } from '@/utils/cloudinary';
 
 export type RelatedPet = Pick<Animal, 'id' | 'type' | 'gender' | 'photo_url' | 'location_name' | 'post_type'>;
@@ -106,7 +106,7 @@ function RelatedPetCard({ pet }: { pet: RelatedPet }) {
       <article className="h-full flex flex-col rounded-2xl border border-border/60 bg-white dark:bg-card overflow-hidden">
         <Link to={path} tabIndex={-1} aria-hidden="true" className="group relative block aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[96px] bg-muted overflow-hidden">
           {photo ? (
-            <img src={photo} alt="" loading="lazy" className="w-full h-full lg:absolute lg:inset-0 object-cover group-hover:scale-105 transition-transform duration-500" />
+            <img src={photo} alt="" width="320" height="320" loading="lazy" decoding="async" className="w-full h-full lg:absolute lg:inset-0 object-cover group-hover:scale-105 transition-transform duration-500" />
           ) : (
             <div className="w-full h-full lg:absolute lg:inset-0 flex items-center justify-center bg-gradient-to-br from-lavender to-peach">
               <TypeIcon className="h-8 w-8 text-primary/40" />
