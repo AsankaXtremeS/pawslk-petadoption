@@ -8,6 +8,8 @@ import {
   articlePageBody,
   articlePath,
   getArticleMeta,
+  readingMinutes,
+  relatedArticles,
   type Article,
 } from './articleCore.js';
 import { fillShellMain, injectMeta } from './seo-core.js';
@@ -99,5 +101,19 @@ describe('article URLs and meta', () => {
     expect(html).toContain('"@type":"Article"');
     expect(html).not.toContain('/Hero.webp"'); // hero preload only on the home page
     expect(articleDataScript({ ...article, body_en: '</script><script>alert(1)</script>' })).not.toContain('</script><script>');
+  });
+});
+
+describe('related articles', () => {
+  const english = { ...article, id: 'a2', slug: 'cat-care', title_si: null, description_si: null, body_si: null };
+  it('leaves out the current article and puts ones in the page language first', () => {
+    const related = relatedArticles([english, article], 'other-article', 'si');
+    expect(related.map((r) => r.path)).toEqual(['/si/guides/first-aid-for-dogs', '/guides/cat-care']);
+    expect(relatedArticles([english, article], 'cat-care', 'en').map((r) => r.path)).toEqual(['/guides/first-aid-for-dogs']);
+  });
+  it('links them in the server-rendered page and shows a reading time', () => {
+    expect(articlePageBody(article, 'en', [english])).toContain('href="/guides/cat-care"');
+    expect(readingMinutes('word '.repeat(1000))).toBe(5);
+    expect(readingMinutes('')).toBe(1);
   });
 });

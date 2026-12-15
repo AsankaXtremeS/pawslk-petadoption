@@ -82,20 +82,55 @@ export function articleJsonLd(a, lang = 'en') {
 export const jsonLdScript = (data) =>
   `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
-/** Static article HTML put inside the app shell's <main> (crawlers, and visitors until the JS loads). */
-export function articlePageBody(a, lang = 'en') {
+/** Estimated reading time in minutes (about 200 words a minute, at least 1). */
+export const readingMinutes = (body) => Math.max(1, Math.round(String(body || '').split(/\s+/).filter(Boolean).length / 200));
+
+/**
+ * Up to `limit` other published articles for the "Related articles" section,
+ * those written in `lang` first. Each one is shown in `lang` when it has that
+ * translation, otherwise in English.
+ */
+export function relatedArticles(list, currentSlug, lang = 'en', limit = 3) {
+  const others = (list || []).filter((a) => a && a.slug !== currentSlug);
+  const inLang = others.filter((a) => articleLangs(a).includes(lang));
+  const rest = others.filter((a) => !articleLangs(a).includes(lang));
+  return [...inLang, ...rest].slice(0, limit).map((a) => {
+    const shown = articleLangs(a).includes(lang) ? lang : 'en';
+    const { title, description } = articleText(a, shown);
+    return { key: a.id || a.slug, path: articlePath(a.slug, shown), lang: shown, title, description, thumb: articleThumbUrl(a.cover_url) };
+  });
+}
+
+/**
+ * Static article HTML put inside the app shell's <main> (crawlers, and visitors
+ * until the JS loads). Same layout as the app (src/pages/WrittenArticle.tsx):
+ * a header with the cover photo beside the title on laptops, the text in a
+ * readable column, then related articles.
+ */
+export function articlePageBody(a, lang = 'en', related = []) {
   const { title, description, body } = articleText(a, lang);
   const cover = articleCoverUrl(a.cover_url);
+  const width = cover ? 'max-w-6xl' : 'max-w-3xl';
+  const card = `container ${width} mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12`;
+  const links = relatedArticles(related, a.slug, lang);
   return [
-    // Same look as the app's article page: light grey page, white card
-    '<div class="bg-gray-100 dark:bg-background min-h-[100dvh] pt-4 md:-mt-10 md:pt-14 pb-16 px-3 sm:px-4"><article class="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12">',
-    cover ? `<img src="${escapeAttr(cover)}" alt="" width="1200" height="630" fetchpriority="high" class="w-full aspect-[1200/630] object-cover rounded-2xl bg-muted mb-6">` : '',
+    `<div class="bg-gray-100 dark:bg-background min-h-[100dvh] pt-4 md:-mt-10 md:pt-14 pb-16 px-3 sm:px-4"><article class="${card}" lang="${lang}">`,
+    `<header class="${cover ? 'lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center' : ''}"><div>`,
     `<h1 class="text-3xl md:text-4xl font-heading font-bold text-foreground leading-tight">${escapeHtml(title)}</h1>`,
-    `<p class="mt-3 text-base md:text-lg text-muted-foreground leading-relaxed">${escapeHtml(description)}</p>`,
-    `<div class="article-body mt-8">${articleHtml(body)}</div>`,
-    '<p class="mt-10"><a href="/guides" class="font-bold text-teal-700 underline">More pet guides</a></p>',
+    `<p class="mt-4 text-base md:text-lg text-muted-foreground leading-relaxed">${escapeHtml(description)}</p>`,
+    '</div>',
+    cover ? `<img src="${escapeAttr(cover)}" alt="" width="1200" height="630" fetchpriority="high" class="mt-6 lg:mt-0 lg:order-first w-full h-auto rounded-2xl bg-muted">` : '',
+    '</header>',
+    `<div class="article-body max-w-[42rem] mx-auto mt-8 md:mt-12 pt-8 md:pt-10 border-t border-border/60">${articleHtml(body)}</div>`,
     jsonLdScript(articleJsonLd(a, lang)),
-    '</article></div>',
+    '</article>',
+    links.length
+      ? `<section class="container ${width} mx-auto mt-12"><h2 class="text-2xl font-heading font-bold text-foreground mb-5">Related articles</h2><ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">${links
+          .map((r) => `<li><a href="${escapeAttr(r.path)}" lang="${r.lang}" class="block h-full p-5 bg-white dark:bg-card border rounded-2xl"><span class="block font-heading font-bold text-foreground">${escapeHtml(r.title)}</span><span class="block mt-2 text-sm text-muted-foreground">${escapeHtml(r.description || '')}</span></a></li>`)
+          .join('')}</ul></section>`
+      : '',
+    `<p class="container ${width} mx-auto mt-8"><a href="/guides" class="font-bold text-teal-700 underline">More pet guides</a></p>`,
+    '</div>',
   ].join('');
 }
 

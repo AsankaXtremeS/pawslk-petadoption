@@ -125,7 +125,10 @@
   }
 
   html {
+    /* clip (not hidden) stops sideways scrolling without turning html/body into
+       scroll containers, which would break position: sticky. hidden = fallback. */
     overflow-x: hidden;
+    overflow-x: clip;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     scrollbar-width: thin;
@@ -149,6 +152,7 @@
     font-family: 'Nunito', system-ui, -apple-system, sans-serif;
     min-height: 100dvh;
     overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

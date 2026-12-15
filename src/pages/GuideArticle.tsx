@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PAGE_META, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo';
-import { GUIDES, findGuide, type Guide, type GuideBlock } from '@/content/guides';
+import { findGuide, type Guide, type GuideBlock } from '@/content/guides';
+import RelatedArticles from '@/components/RelatedArticles';
 import { splitLangPath } from '@/lib/langPath';
 import NotFound from './NotFound';
 import WrittenArticle from './WrittenArticle';
@@ -41,7 +42,6 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
 
   const englishOnly = (i18n?.language || 'en').split('-')[0] !== 'en';
   const updated = new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const others = GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 3);
   // Article structured data (the breadcrumbs come from PAGE_META via usePageMeta / the prerender)
   const articleJsonLd = {
     '@context': 'https://schema.org',
@@ -102,19 +102,10 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
           ))}
         </div>
 
-        <aside className="mt-12 pt-8 border-t border-border/50">
-          <h2 className="text-lg font-heading font-bold mb-4">{t('guides.more')}</h2>
-          <ul className="space-y-2">
-            {others.map((g) => (
-              <li key={g.slug}>
-                <Link to={`/guides/${g.slug}`} className="text-sm font-semibold text-teal-700 hover:underline">{g.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
-
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }} />
       </article>
+
+      <RelatedArticles currentSlug={guide.slug} lang="en" className="container max-w-3xl mx-auto mt-12" />
     </div>
   );
 }

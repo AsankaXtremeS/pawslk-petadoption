@@ -551,6 +551,9 @@
     "updated": "Updated {{date}}",
     "more": "More guides",
     "englishOnly": "This guide is available in English only for now.",
-    "readIn": "Also in:"
+    "readIn": "Also in:",
+    "related": "Related articles",
+    "minRead": "{{count}} min read",
+    "all": "All guides"
   }
 }
