@@ -38,7 +38,11 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
   return (
     <div className="pt-4 md:pt-2 pb-16 px-3 sm:px-4">
       {/* Light grey page, article in a white card (same as the built-in guides) */}
-      <article className="container max-w-3xl mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12" lang={lang}>
+      {/* With a cover photo, laptops and desktops get two columns: photo left (sticky), text right */}
+      <article
+        className={`container ${cover ? 'max-w-6xl' : 'max-w-3xl'} mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12`}
+        lang={lang}
+      >
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             <li><Link to="/" className="hover:text-foreground">{t('nav.home')}</Link></li>
@@ -47,17 +51,21 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
           </ol>
         </nav>
 
+        <div className={cover ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 xl:gap-14 lg:items-start' : undefined}>
         {cover && (
-          <img
-            src={cover}
-            alt=""
-            width="1200"
-            height="630"
-            fetchpriority="high"
-            className="w-full aspect-[1200/630] object-cover rounded-2xl bg-muted mb-6"
-          />
+          <div className="lg:sticky lg:top-24">
+            <img
+              src={cover}
+              alt=""
+              width="1200"
+              height="630"
+              fetchpriority="high"
+              className="w-full h-auto rounded-2xl bg-muted mb-6 lg:mb-0"
+            />
+          </div>
         )}
 
+        <div className="min-w-0">
         <header className="space-y-3 mb-8">
           <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground leading-tight">{title}</h1>
           <p className="text-base md:text-lg text-muted-foreground leading-relaxed">{description}</p>
@@ -83,6 +91,8 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
         <p className="mt-10">
           <Link to="/guides" className="text-sm font-bold text-teal-700 hover:underline">{t('guides.more')}</Link>
         </p>
+        </div>
+        </div>
 
         <script
           type="application/ld+json"
