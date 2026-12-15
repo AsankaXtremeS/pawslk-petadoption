@@ -5,7 +5,7 @@ import { FaHome as Home, FaPaw as PawPrint, FaPlus as Plus, FaTachometerAlt as G
 import { useUser } from '@/contexts/UserContext';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
-import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, FaRegBell as Bell, FaBookOpen as BookOpen } from 'react-icons/fa';
+import { FaPhoneAlt as Phone, FaEnvelope as Email, FaMapMarkerAlt as MapMarker, FaRegBell as Bell } from 'react-icons/fa';
 import RecoveryEmailBanner from './RecoveryEmailBanner';
 import { PageFallback } from './LoadingScreen';
 import { CONTACT } from '@/lib/constants';
@@ -178,15 +178,13 @@ export default function Layout() {
 
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            {/* Articles / guides: icon only, there's no room for a Sinhala or Tamil word here */}
+            {/* Articles / guides */}
             <Link
               to="/guides"
-              aria-label={t('nav.articles')}
-              title={t('nav.articles')}
               aria-current={isGuidesPath(path) ? 'page' : undefined}
-              className={`relative p-2 -mr-1 rounded-full transition-colors ${isGuidesPath(path) ? 'bg-primary/10 text-teal-700' : 'text-foreground hover:bg-muted/50'}`}
+              className={`whitespace-nowrap py-2 text-[13px] font-semibold transition-colors ${isGuidesPath(path) ? 'text-teal-700' : 'text-slate-800 hover:text-primary'}`}
             >
-              <BookOpen className="h-5 w-5" />
+              {t('nav.articles')}
             </Link>
             <Notifications />
           </div>
