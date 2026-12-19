@@ -60,14 +60,14 @@ const footerDistricts = [
 
 const isBrowsePath = (p: string) => p === '/animals' || p.startsWith('/adopt');
 const isLostPath = (p: string) => p.startsWith('/lost-pets');
-const isGuidesPath = (p: string) => p.startsWith('/guides');
+const isArticlesPath = (p: string) => p === '/articles' || p.startsWith('/articles/');
 
 // Desktop header text links. Stats is linked from the footer only. About is
 // only shown from 1280px: below that the Tamil labels don't fit (it's in the footer).
 const headerLinks: { to: string; labelKey: string; isActive: (p: string) => boolean; wideOnly?: boolean }[] = [
   { to: '/animals', labelKey: 'nav.adopt', isActive: isBrowsePath },
   { to: '/lost-pets', labelKey: 'nav.lostPets', isActive: isLostPath },
-  { to: '/guides', labelKey: 'nav.articles', isActive: isGuidesPath },
+  { to: '/articles', labelKey: 'nav.articles', isActive: isArticlesPath },
   { to: '/about', labelKey: 'nav.about', isActive: (p: string) => p === '/about', wideOnly: true },
 ];
 
@@ -96,12 +96,12 @@ export default function Layout() {
   const { user, isRegistered, clearUser } = useUser();
 
   return (
-    // Guides and articles: light grey page behind white article cards
-    <div className={`min-h-[100dvh] flex flex-col ${path.startsWith('/guides') ? 'bg-gray-100 dark:bg-background' : 'bg-background'}`}>
+    // Articles: light grey page behind white article cards
+    <div className={`min-h-[100dvh] flex flex-col ${isArticlesPath(path) ? 'bg-gray-100 dark:bg-background' : 'bg-background'}`}>
       {/* Desktop header — hidden on mobile */}
-      {/* Floating rounded bar. Guides and articles: on a solid band, so text doesn't show around or through it while reading */}
+      {/* Floating rounded bar. Articles: on a solid band, so text doesn't show around or through it while reading */}
       <header
-        className={`hidden md:block sticky z-50 px-4 ${isGuidesPath(path) ? 'top-0 pt-3 pb-4 mb-6 bg-gray-100 dark:bg-background' : 'top-3 mb-10'}`}
+        className={`hidden md:block sticky z-50 px-4 ${isArticlesPath(path) ? 'top-0 pt-3 pb-4 mb-6 bg-gray-100 dark:bg-background' : 'top-3 mb-10'}`}
       >
         <nav className="container max-w-6xl flex items-center justify-between gap-4 h-14 bg-white/70 backdrop-blur-xl border border-white/40 rounded-full pl-4 lg:pl-5 pr-2 shadow-[0_8px_32px_-4px_rgba(0,0,0,0.1)] ring-1 ring-black/5" aria-label="Main">
           <Link to="/" className="flex items-center gap-2 shrink-0 group transition-transform hover:scale-105 active:scale-95" aria-label="PawConnect home">
@@ -180,11 +180,11 @@ export default function Layout() {
 
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            {/* Articles / guides */}
+            {/* Articles */}
             <Link
-              to="/guides"
-              aria-current={isGuidesPath(path) ? 'page' : undefined}
-              className={`whitespace-nowrap py-2 text-[13px] font-semibold transition-colors ${isGuidesPath(path) ? 'text-teal-700' : 'text-slate-800 hover:text-primary'}`}
+              to="/articles"
+              aria-current={isArticlesPath(path) ? 'page' : undefined}
+              className={`whitespace-nowrap py-2 text-[13px] font-semibold transition-colors ${isArticlesPath(path) ? 'text-teal-700' : 'text-slate-800 hover:text-primary'}`}
             >
               {t('nav.articles')}
             </Link>
@@ -256,7 +256,7 @@ export default function Layout() {
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Resources</h4>
               <ul className="space-y-2">
                 <li>
-                  <Link to="/guides" className="text-[13px] text-muted-foreground hover:text-primary transition-colors">Pet Guides</Link>
+                  <Link to="/articles" className="text-[13px] text-muted-foreground hover:text-primary transition-colors">Articles</Link>
                 </li>
                 <li>
                   <Link to="/about" className="text-[13px] text-muted-foreground hover:text-primary transition-colors">About Us</Link>
@@ -326,7 +326,7 @@ export default function Layout() {
           </div>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-muted-foreground font-semibold">
             <Link to="/dashboard" className="hover:text-primary transition-colors">{t('nav.stats')}</Link>
-            <Link to="/guides" className="hover:text-primary transition-colors">Pet Guides</Link>
+            <Link to="/articles" className="hover:text-primary transition-colors">Articles</Link>
             <Link to="/about" className="hover:text-primary transition-colors">About Us</Link>
             <Link to="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
             <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>

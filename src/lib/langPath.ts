@@ -1,7 +1,7 @@
 // Language in the URL for the translated public pages:
 //   /animals (English)   /si/animals (Sinhala)   /ta/animals (Tamil)
 // Only pages whose content is fully translated get /si and /ta versions
-// (LOCALIZED_PAGES). Others (pet pages, about, guides, account pages) have
+// (LOCALIZED_PAGES). Others (pet pages, about, articles, account pages) have
 // one URL and follow the visitor's chosen language as before.
 
 export type Lang = 'en' | 'si' | 'ta';
@@ -44,7 +44,7 @@ export function localizePath(to: string, lang: string | undefined | null): strin
   const pathname = i === -1 ? to : to.slice(0, i);
   const rest = i === -1 ? '' : to.slice(i);
   const { path } = splitLangPath(pathname);
-  // Untranslated pages keep their URL as given (e.g. an article's /si/guides/... link)
+  // Untranslated pages keep their URL as given (e.g. an article's /si/articles/... link)
   if (!isLocalizedPath(path)) return to;
   const l = baseLang(lang);
   if (l === 'en') return path + rest;

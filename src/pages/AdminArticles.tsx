@@ -8,7 +8,7 @@ import { useAdminArticles, useDeleteArticle, useIsAdmin, useSaveArticle, type Ar
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { NOINDEX_META } from '@/lib/seo';
 import { articleCoverUrl, articleLangs, articlePath } from '@/lib/articleCore.js';
-import { GUIDES } from '@/content/guides';
+import { STATIC_ARTICLES } from '@/content/articles';
 
 // Admin-only page (users.is_admin, enforced by the database functions), so its
 // labels are English only.
@@ -20,8 +20,8 @@ const LANG_TABS: { code: Lang; label: string }[] = [
   { code: 'ta', label: 'தமிழ்' },
 ];
 
-/** Built-in guide addresses are taken (they are static pages). */
-const RESERVED_SLUGS = new Set(GUIDES.map((g) => g.slug));
+/** Built-in article addresses are taken (they are static pages). */
+const RESERVED_SLUGS = new Set(STATIC_ARTICLES.map((a) => a.slug));
 
 const EMPTY: ArticleDraft = {
   id: null,
@@ -43,7 +43,7 @@ const len = (s: string | null | undefined) => (s ?? '').trim().length;
 function validate(d: ArticleDraft): string[] {
   const problems: string[] = [];
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.slug) || d.slug.length < 3) problems.push('Web address: 3–100 lowercase letters, numbers and dashes.');
-  if (RESERVED_SLUGS.has(d.slug)) problems.push('Web address is used by a built-in guide. Choose another.');
+  if (RESERVED_SLUGS.has(d.slug)) problems.push('Web address is used by a built-in article. Choose another.');
   if (len(d.title_en) < 5 || len(d.title_en) > 120) problems.push('English title: 5–120 characters.');
   if (len(d.description_en) < 20 || len(d.description_en) > 300) problems.push('English summary: 20–300 characters.');
   if (len(d.body_en) < 50) problems.push('English article: at least 50 characters.');
@@ -162,7 +162,7 @@ function Editor({ initial, onDone }: { initial: ArticleDraft; onDone: () => void
             <input className={inputClass} value={title} onChange={(e) => setText('title', e.target.value)} maxLength={tab === 'en' ? 120 : 200} />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-sm font-bold">Summary <span className="font-normal text-muted-foreground">(shown in Google and on the guides list, 20–300 characters)</span></span>
+            <span className="text-sm font-bold">Summary <span className="font-normal text-muted-foreground">(shown in Google and on the articles list, 20–300 characters)</span></span>
             <textarea className={inputClass} rows={2} value={description} onChange={(e) => setText('description', e.target.value)} maxLength={tab === 'en' ? 300 : 500} />
             <span className="text-xs text-muted-foreground">{len(description)} characters</span>
           </label>
@@ -189,7 +189,7 @@ function Editor({ initial, onDone }: { initial: ArticleDraft; onDone: () => void
           <label className="block space-y-1.5">
             <span className="text-sm font-bold">Web address</span>
             <div className="flex items-center rounded-xl border border-border bg-white dark:bg-card overflow-hidden">
-              <span className="pl-3 text-xs text-muted-foreground whitespace-nowrap">/guides/</span>
+              <span className="pl-3 text-xs text-muted-foreground whitespace-nowrap">/articles/</span>
               <input
                 className="w-full bg-transparent px-1.5 py-2.5 text-sm outline-none"
                 value={draft.slug}
@@ -290,7 +290,7 @@ export default function AdminArticles() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl md:text-3xl font-heading font-bold">Articles</h1>
-                <p className="text-sm text-muted-foreground">Published articles appear on <RouterLink to="/guides" className="text-teal-700 font-semibold hover:underline">/guides</RouterLink> straight away.</p>
+                <p className="text-sm text-muted-foreground">Published articles appear on <RouterLink to="/articles" className="text-teal-700 font-semibold hover:underline">/articles</RouterLink> straight away.</p>
               </div>
               <Button type="button" onClick={() => setEditing(EMPTY)}>
                 <Plus className="mr-2 h-3 w-3" /> New article
@@ -300,7 +300,7 @@ export default function AdminArticles() {
             {listLoading ? (
               <div className="h-24 rounded-2xl bg-muted animate-pulse" />
             ) : articles.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-10 text-center">No articles yet. The five built-in guides stay on /guides too.</p>
+              <p className="text-sm text-muted-foreground py-10 text-center">No articles yet. The five built-in articles stay on /articles too.</p>
             ) : (
               <ul className="divide-y divide-border/60 rounded-2xl border bg-card">
                 {articles.map((a) => (
@@ -309,7 +309,7 @@ export default function AdminArticles() {
                       <p className="font-bold">{a.title_en}</p>
                       <p className="text-xs text-muted-foreground">
                         <span className={a.published ? 'text-[#0f5a2c] font-bold' : 'text-amber-700 font-bold'}>{a.published ? 'Published' : 'Draft'}</span>
-                        {' · '}/guides/{a.slug}
+                        {' · '}/articles/{a.slug}
                         {' · '}{articleLangs(a).join(', ').toUpperCase()}
                         {' · updated '}{new Date(a.updated_at).toLocaleDateString('en-GB')}
                       </p>

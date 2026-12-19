@@ -1,7 +1,7 @@
 // Shared SEO config. Used at runtime by usePageMeta and at build time by the
 // prerender plugin in vite.config.ts — keep this file free of browser-only code.
 import { ADOPT_CRUMB, HOME_CRUMB, type PageMeta } from './seo-core.js';
-import { GUIDES } from '../content/guides';
+import { STATIC_ARTICLES } from '../content/articles';
 import { baseLang, languageAlternates, localizePath } from './langPath';
 import { localizedCrumbName, localizedMeta } from './seoLocales';
 
@@ -41,7 +41,7 @@ export const findDistrict = (slug: string | undefined) => DISTRICTS.find((d) => 
 export const findDistrictByName = (name: string | undefined) => (name ? DISTRICTS.find((d) => d.name === name) : undefined);
 
 const LOST_CRUMB = { name: 'Lost Pets', path: '/lost-pets' };
-const GUIDES_CRUMB = { name: 'Guides', path: '/guides' };
+const ARTICLES_CRUMB = { name: 'Articles', path: '/articles' };
 
 const districtMeta = (name: string, slug: string): PageMeta => ({
   title: `Free Dogs & Cats for Adoption in ${name} | PawConnect`,
@@ -90,22 +90,22 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/adopt/${slug}`, districtMeta(name, slug)])),
   ...Object.fromEntries(DISTRICTS.map(({ name, slug }) => [`/lost-pets/${slug}`, lostDistrictMeta(name, slug)])),
-  '/guides': {
-    title: 'Pet Adoption & Care Guides for Sri Lanka | PawConnect',
+  '/articles': {
+    title: 'Pet Adoption & Care Articles for Sri Lanka | PawConnect',
     description:
-      'Practical guides for pet owners in Sri Lanka: adopting a dog or cat, what to do with a stray, finding a lost pet and puppy and kitten vaccinations.',
-    path: '/guides',
-    breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB],
+      'Practical articles for pet owners in Sri Lanka: adopting a dog or cat, what to do with a stray, finding a lost pet and puppy and kitten vaccinations.',
+    path: '/articles',
+    breadcrumbs: [HOME_CRUMB, ARTICLES_CRUMB],
   },
   ...Object.fromEntries(
-    GUIDES.map((g) => [
-      `/guides/${g.slug}`,
+    STATIC_ARTICLES.map((g) => [
+      `/articles/${g.slug}`,
       {
         title: `${g.title} | PawConnect`,
         description: g.description,
-        path: `/guides/${g.slug}`,
+        path: `/articles/${g.slug}`,
         type: 'article' as const,
-        breadcrumbs: [HOME_CRUMB, GUIDES_CRUMB, { name: g.title, path: `/guides/${g.slug}` }],
+        breadcrumbs: [HOME_CRUMB, ARTICLES_CRUMB, { name: g.title, path: `/articles/${g.slug}` }],
       },
     ]),
   ),

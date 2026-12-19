@@ -28,7 +28,7 @@ describe('language URLs', () => {
     for (const p of ['/', '/animals', '/adopt/dogs', '/adopt/galle', '/lost-pets', '/lost-pets/kandy', '/dashboard']) {
       expect(isLocalizedPath(p)).toBe(true);
     }
-    for (const p of ['/about', '/contact', '/privacy', '/guides', '/guides/lost-pet-checklist', '/animals/abc', '/login', '/report']) {
+    for (const p of ['/about', '/contact', '/privacy', '/articles', '/articles/lost-pet-checklist', '/animals/abc', '/login', '/report']) {
       expect(isLocalizedPath(p)).toBe(false);
     }
     expect(pageLangFromUrl('/si/animals')).toBe('si');

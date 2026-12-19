@@ -1,6 +1,6 @@
 // Vercel Function: serves /sitemap-articles.xml (see rewrite in vercel.json).
 // Lists the published articles written at /admin/articles, one entry per
-// language with hreflang alternates. Built-in guides are in /sitemap.xml.
+// language with hreflang alternates. Built-in articles are in /sitemap.xml.
 
 import { absoluteUrl } from '../src/lib/seo-core.js';
 import { articleLangs, articlePath } from '../src/lib/articleCore.js';

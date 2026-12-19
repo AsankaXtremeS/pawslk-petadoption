@@ -71,20 +71,20 @@ describe('article text format', () => {
 describe('article URLs and meta', () => {
   it('has a URL per written language', () => {
     expect(articleLangs(article)).toEqual(['en', 'si']);
-    expect(articlePath(article.slug)).toBe('/guides/first-aid-for-dogs');
-    expect(articlePath(article.slug, 'si')).toBe('/si/guides/first-aid-for-dogs');
+    expect(articlePath(article.slug)).toBe('/articles/first-aid-for-dogs');
+    expect(articlePath(article.slug, 'si')).toBe('/si/articles/first-aid-for-dogs');
     // Links to an article's language version are kept as written
-    expect(localizePath('/si/guides/first-aid-for-dogs', 'en')).toBe('/si/guides/first-aid-for-dogs');
-    expect(pageLangFromUrl('/si/guides/first-aid-for-dogs')).toBe('si');
-    expect(pageLangFromUrl('/guides/first-aid-for-dogs')).toBeUndefined();
+    expect(localizePath('/si/articles/first-aid-for-dogs', 'en')).toBe('/si/articles/first-aid-for-dogs');
+    expect(pageLangFromUrl('/si/articles/first-aid-for-dogs')).toBe('si');
+    expect(pageLangFromUrl('/articles/first-aid-for-dogs')).toBeUndefined();
   });
 
   it('builds language-specific meta with hreflang alternates', () => {
     const meta = getArticleMeta(article, article.slug, 'si');
     expect(meta.title).toBe('බල්ලන් සඳහා ප්‍රථමාධාර | PawConnect');
-    expect(meta.path).toBe('/si/guides/first-aid-for-dogs');
+    expect(meta.path).toBe('/si/articles/first-aid-for-dogs');
     expect(meta.locale).toBe('si');
-    expect(meta.alternates).toEqual({ en: '/guides/first-aid-for-dogs', si: '/si/guides/first-aid-for-dogs' });
+    expect(meta.alternates).toEqual({ en: '/articles/first-aid-for-dogs', si: '/si/articles/first-aid-for-dogs' });
     expect(meta.image).toContain('c_fill,g_auto,w_1200,h_630');
     // Not translated into Tamil: not found
     expect(getArticleMeta(article, article.slug, 'ta').noindex).toBe(true);
@@ -94,8 +94,8 @@ describe('article URLs and meta', () => {
   it('renders the server page with meta, static article and data', () => {
     const html = fillShellMain(injectMeta(indexHtml, getArticleMeta(article, article.slug, 'en')), articlePageBody(article, 'en'));
     expect(html).toContain('<title>First Aid for Dogs | PawConnect</title>');
-    expect(html).toContain('<link rel="canonical" href="https://pawconnect.lk/guides/first-aid-for-dogs"');
-    expect(html).toContain('hreflang="si" href="https://pawconnect.lk/si/guides/first-aid-for-dogs"');
+    expect(html).toContain('<link rel="canonical" href="https://pawconnect.lk/articles/first-aid-for-dogs"');
+    expect(html).toContain('hreflang="si" href="https://pawconnect.lk/si/articles/first-aid-for-dogs"');
     expect(html).toMatch(/<h1[^>]*>First Aid for Dogs<\/h1>/);
     expect(html).toContain('<li>Check breathing</li>');
     expect(html).toContain('"@type":"Article"');
@@ -108,12 +108,23 @@ describe('related articles', () => {
   const english = { ...article, id: 'a2', slug: 'cat-care', title_si: null, description_si: null, body_si: null };
   it('leaves out the current article and puts ones in the page language first', () => {
     const related = relatedArticles([english, article], 'other-article', 'si');
-    expect(related.map((r) => r.path)).toEqual(['/si/guides/first-aid-for-dogs', '/guides/cat-care']);
-    expect(relatedArticles([english, article], 'cat-care', 'en').map((r) => r.path)).toEqual(['/guides/first-aid-for-dogs']);
+    expect(related.map((r) => r.path)).toEqual(['/si/articles/first-aid-for-dogs', '/articles/cat-care']);
+    expect(relatedArticles([english, article], 'cat-care', 'en').map((r) => r.path)).toEqual(['/articles/first-aid-for-dogs']);
   });
   it('links them in the server-rendered page and shows a reading time', () => {
-    expect(articlePageBody(article, 'en', [english])).toContain('href="/guides/cat-care"');
+    expect(articlePageBody(article, 'en', [english])).toContain('href="/articles/cat-care"');
     expect(readingMinutes('word '.repeat(1000))).toBe(5);
     expect(readingMinutes('')).toBe(1);
+  });
+});
+
+describe('old /guides URLs', () => {
+  const vercel = JSON.parse(readFileSync(resolve('vercel.json'), 'utf8'));
+  it('redirect permanently to /articles (keeps search ranking)', () => {
+    const redirects = Object.fromEntries(vercel.redirects.map((r: { source: string; destination: string; permanent: boolean }) => [r.source, [r.destination, r.permanent]]));
+    expect(redirects['/guides']).toEqual(['/articles', true]);
+    expect(redirects['/guides/:slug']).toEqual(['/articles/:slug', true]);
+    expect(redirects['/si/guides/:slug']).toEqual(['/si/articles/:slug', true]);
+    expect(redirects['/ta/guides/:slug']).toEqual(['/ta/articles/:slug', true]);
   });
 });

@@ -2,8 +2,9 @@
 // structured data and the static HTML that api/article-page.js serves. Shared
 // by the app and Vercel functions, so plain JavaScript. Types: articleCore.d.ts.
 //
-// URLs: /guides/<slug> (English, always), /si/guides/<slug> and
-// /ta/guides/<slug> when the article has that translation.
+// URLs: /articles/<slug> (English, always), /si/articles/<slug> and
+// /ta/articles/<slug> when the article has that translation. The old /guides/...
+// addresses redirect here permanently (vercel.json).
 import { SITE_NAME, SITE_URL, absoluteUrl, detailPhotoUrl, socialImageUrl, truncate } from './seo-core.js';
 import { articleHtml } from './articleMarkup.js';
 
@@ -18,7 +19,7 @@ const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 /** Languages the article is written in (English always first). */
 export const articleLangs = (a) => ARTICLE_LANGS.filter((l) => l === 'en' || (a?.[`title_${l}`] && a?.[`body_${l}`]));
 
-export const articlePath = (slug, lang = 'en') => (lang === 'en' ? `/guides/${slug}` : `/${lang}/guides/${slug}`);
+export const articlePath = (slug, lang = 'en') => (lang === 'en' ? `/articles/${slug}` : `/${lang}/articles/${slug}`);
 
 /** Title, description and body of the article in `lang` (undefined fields if not translated). */
 export const articleText = (a, lang = 'en') => ({
@@ -37,7 +38,7 @@ export function getArticleMeta(a, slug, lang = 'en') {
   if (!a || !articleLangs(a).includes(lang)) {
     return {
       title: 'Article Not Found | PawConnect',
-      description: 'This article is not available. Browse pet adoption and care guides for Sri Lanka on PawConnect.',
+      description: 'This article is not available. Browse pet adoption and care articles for Sri Lanka on PawConnect.',
       path,
       noindex: true,
     };
@@ -55,7 +56,7 @@ export function getArticleMeta(a, slug, lang = 'en') {
     alternates: langs.length > 1 ? Object.fromEntries(langs.map((l) => [l, articlePath(a.slug, l)])) : undefined,
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Guides', path: '/guides' },
+      { name: 'Articles', path: '/articles' },
       { name: title, path },
     ],
   };
@@ -129,7 +130,7 @@ export function articlePageBody(a, lang = 'en', related = []) {
           .map((r) => `<li><a href="${escapeAttr(r.path)}" lang="${r.lang}" class="block h-full p-5 bg-white dark:bg-card border rounded-2xl"><span class="block font-heading font-bold text-foreground">${escapeHtml(r.title)}</span><span class="block mt-2 text-sm text-muted-foreground">${escapeHtml(r.description || '')}</span></a></li>`)
           .join('')}</ul></section>`
       : '',
-    `<p class="container ${width} mx-auto mt-8"><a href="/guides" class="font-bold text-teal-700 underline">More pet guides</a></p>`,
+    `<p class="container ${width} mx-auto mt-8"><a href="/articles" class="font-bold text-teal-700 underline">More articles</a></p>`,
     '</div>',
   ].join('');
 }
@@ -139,6 +140,6 @@ export function articleDataScript(a) {
   return `<script type="application/json" id="${ARTICLE_DATA_ID}">${JSON.stringify(a).replace(/</g, '\\u003c')}</script>`;
 }
 
-/** Card thumbnail for the /guides list. */
+/** Card thumbnail for the /articles list. */
 export const articleThumbUrl = (url) =>
   url && url.includes('/upload/') ? detailPhotoUrl(url).replace('w_1000,c_fill', 'w_640,h_336,c_fill') : url || undefined;

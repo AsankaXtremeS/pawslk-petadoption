@@ -3,32 +3,32 @@ import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaBookOpen as Book } from 'react-icons/fa';
 import { usePublishedArticles } from '@/hooks/useArticles';
 import { relatedArticles, type ArticleLang, type RelatedArticle } from '@/lib/articleCore.js';
-import { GUIDES } from '@/content/guides';
+import { STATIC_ARTICLES } from '@/content/articles';
 
 const LIMIT = 3;
 
 /**
- * "Related articles" at the end of an article or guide: other published
+ * "Related articles" at the end of an article: other published
  * articles (those in the page's language first), topped up with the built-in
- * English guides.
+ * English articles.
  */
 export default function RelatedArticles({ currentSlug, lang, className = '' }: { currentSlug: string; lang: ArticleLang; className?: string }) {
   const { t } = useTranslation();
   const { data: articles = [] } = usePublishedArticles();
 
   const items: RelatedArticle[] = relatedArticles(articles, currentSlug, lang, LIMIT);
-  for (const g of GUIDES) {
+  for (const s of STATIC_ARTICLES) {
     if (items.length >= LIMIT) break;
-    if (g.slug !== currentSlug) items.push({ key: g.slug, path: `/guides/${g.slug}`, lang: 'en', title: g.title, description: g.description });
+    if (s.slug !== currentSlug) items.push({ key: s.slug, path: `/articles/${s.slug}`, lang: 'en', title: s.title, description: s.description });
   }
   if (items.length === 0) return null;
 
   return (
     <section className={className} aria-labelledby="related-articles">
       <div className="flex items-end justify-between gap-4 mb-5">
-        <h2 id="related-articles" className="text-2xl font-heading font-bold text-foreground">{t('guides.related')}</h2>
-        <RouterLink to="/guides" className="shrink-0 text-sm font-bold text-teal-700 hover:underline">
-          {t('guides.all')}
+        <h2 id="related-articles" className="text-2xl font-heading font-bold text-foreground">{t('articles.related')}</h2>
+        <RouterLink to="/articles" className="shrink-0 text-sm font-bold text-teal-700 hover:underline">
+          {t('articles.all')}
         </RouterLink>
       </div>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -51,7 +51,7 @@ export default function RelatedArticles({ currentSlug, lang, className = '' }: {
                 <span className="font-heading font-bold text-foreground leading-snug group-hover:text-teal-700 transition-colors">{item.title}</span>
                 {item.description && <span className="text-sm text-muted-foreground leading-relaxed line-clamp-3 flex-1">{item.description}</span>}
                 <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-teal-700">
-                  {t('guides.read')}
+                  {t('articles.read')}
                   <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
                 </span>
               </span>

@@ -27,8 +27,8 @@ const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const AboutUs = lazyPage(() => import("./pages/AboutUs"));
 const ContactUs = lazyPage(() => import("./pages/ContactUs"));
 const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
-const Guides = lazyPage(() => import("./pages/Guides"));
-const GuideArticle = lazyPage(() => import("./pages/GuideArticle"));
+const Articles = lazyPage(() => import("./pages/Articles"));
+const ArticlePage = lazyPage(() => import("./pages/ArticlePage"));
 const AdminArticles = lazyPage(() => import("./pages/AdminArticles"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
@@ -50,8 +50,8 @@ const ROUTE_PAGES: [string, { preload: () => Promise<unknown> }][] = [
   ["/about", AboutUs],
   ["/contact", ContactUs],
   ["/privacy", PrivacyPolicy],
-  ["/guides", Guides],
-  ["/guides/:slug", GuideArticle],
+  ["/articles", Articles],
+  ["/articles/:slug", ArticlePage],
   ["/admin/articles", AdminArticles],
 ];
 
@@ -60,8 +60,8 @@ export function preloadRoute(pathname: string): Promise<unknown> {
   const { path } = splitLangPath(pathname);
   const match = ROUTE_PAGES.find(([pattern]) => matchPath(pattern, path));
   const pages: { preload: () => Promise<unknown> }[] = [match ? match[1] : NotFound];
-  // Browse and guide pages render NotFound for an unknown slug
-  if (match?.[1] === BrowseAnimals || match?.[1] === GuideArticle) pages.push(NotFound);
+  // Browse and article pages render NotFound for an unknown slug
+  if (match?.[1] === BrowseAnimals || match?.[1] === ArticlePage) pages.push(NotFound);
   return Promise.all(pages.map((p) => p.preload()));
 }
 
@@ -168,11 +168,11 @@ export function AppRoutes() {
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/guides" element={<Guides />} />
-          <Route path="/guides/:slug" element={<GuideArticle />} />
+          <Route path="/articles" element={<Articles />} />
+          <Route path="/articles/:slug" element={<ArticlePage />} />
           {/* Articles written at /admin/articles can have Sinhala / Tamil versions */}
-          <Route path="/si/guides/:slug" element={<GuideArticle />} />
-          <Route path="/ta/guides/:slug" element={<GuideArticle />} />
+          <Route path="/si/articles/:slug" element={<ArticlePage />} />
+          <Route path="/ta/articles/:slug" element={<ArticlePage />} />
           <Route
             path="/admin/articles"
             element={
