@@ -2,6 +2,28 @@
   "buildCommand": "npm run build",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/guides",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "/articles/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/si/guides/:slug",
+      "destination": "/si/articles/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/ta/guides/:slug",
+      "destination": "/ta/articles/:slug",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap-animals.xml",
@@ -16,15 +38,15 @@
       "destination": "/api/sitemap-articles"
     },
     {
-      "source": "/guides/:slug",
+      "source": "/articles/:slug",
       "destination": "/api/article-page?slug=:slug"
     },
     {
-      "source": "/si/guides/:slug",
+      "source": "/si/articles/:slug",
       "destination": "/api/article-page?slug=:slug&lang=si"
     },
     {
-      "source": "/ta/guides/:slug",
+      "source": "/ta/articles/:slug",
       "destination": "/api/article-page?slug=:slug&lang=ta"
     }
   ],

@@ -5,7 +5,7 @@ import { ARTICLE_DATA_ID, type Article } from '@/lib/articleCore.js';
 
 export type { Article } from '@/lib/articleCore.js';
 
-/** Columns for the /guides list (no article bodies). */
+/** Columns for the /articles list (no article bodies). */
 const LIST_COLUMNS = 'id,slug,title_en,description_en,title_si,description_si,title_ta,description_ta,body_si,body_ta,cover_url,published,published_at,created_at,updated_at';
 
 /** Published articles, newest first. Empty (not an error) before the articles migration is applied. */

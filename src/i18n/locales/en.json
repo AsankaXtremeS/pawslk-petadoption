@@ -544,16 +544,24 @@
     "network": "Network error. Check your connection and try again.",
     "timeout": "The request timed out. Please try again."
   },
-  "guides": {
-    "title": "Pet Guides",
+  "articles": {
+    "title": "Pet Care Articles",
     "subtitle": "Practical help for adopting, rescuing and caring for dogs and cats in Sri Lanka.",
-    "read": "Read guide",
+    "read": "Read article",
     "updated": "Updated {{date}}",
-    "more": "More guides",
-    "englishOnly": "This guide is available in English only for now.",
+    "published": "Published {{date}}",
+    "more": "More articles",
+    "englishOnly": "This article is available in English only for now.",
     "readIn": "Also in:",
     "related": "Related articles",
     "minRead": "{{count}} min read",
-    "all": "All guides"
+    "all": "All articles",
+    "latest": "Latest",
+    "by": "By PawConnect",
+    "share": "Share",
+    "shareThis": "Share this article",
+    "shareOn": "Share on {{network}}",
+    "copyLink": "Copy link",
+    "copied": "Link copied"
   }
 }

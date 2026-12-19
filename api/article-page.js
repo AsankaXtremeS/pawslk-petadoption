@@ -1,6 +1,7 @@
 // Vercel Function: serves articles written at /admin/articles (see rewrites in
-// vercel.json): /guides/<slug>, /si/guides/<slug>, /ta/guides/<slug>. The built-in
-// guides are static files, which Vercel serves first, so they never reach this.
+// vercel.json): /articles/<slug>, /si/articles/<slug>, /ta/articles/<slug>. The
+// built-in articles are static files, which Vercel serves first, so they never
+// reach this. Old /guides/... URLs redirect here permanently (vercel.json).
 //
 // Like api/animal-page.js it returns the app shell with the article's meta tags
 // (title, description, cover photo, canonical, hreflang, breadcrumbs), the
@@ -92,7 +93,7 @@ export async function GET(request) {
   } catch (err) {
     // Database unreachable: serve the shell (the app loads the article itself), uncached
     console.error('article-page: serving shell without article data:', err);
-    const meta = { title: 'Pet Guide | PawConnect', description: 'Pet adoption and care guides for Sri Lanka on PawConnect.', path: url.pathname };
+    const meta = { title: 'Pet Care Article | PawConnect', description: 'Pet adoption and care articles for Sri Lanka on PawConnect.', path: url.pathname };
     return htmlResponse(injectMeta(shell, meta), 200, 'no-store');
   }
 }

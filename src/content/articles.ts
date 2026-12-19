@@ -1,33 +1,33 @@
-// Guide articles at /guides/:slug: answers to common questions, each linking to
+// Built-in articles at /articles/:slug (static pages): answers to common questions, each linking to
 // the listings. English for now (the page tells si/ta readers so). Keep advice
 // general and point to a vet for anything medical.
 
-export type GuideBlock =
+export type StaticArticleBlock =
   | { type: 'p'; text: string }
   | { type: 'list'; items: string[]; ordered?: boolean };
 
-export interface GuideSection {
+export interface StaticArticleSection {
   heading: string;
-  blocks: GuideBlock[];
+  blocks: StaticArticleBlock[];
 }
 
-export interface Guide {
+export interface StaticArticle {
   slug: string;
   title: string;
-  /** Meta description and the summary on /guides (≤155 characters). */
+  /** Meta description and the summary on /articles (≤155 characters). */
   description: string;
   /** ISO date of the last content change (Article schema + "Updated" line). */
   updated: string;
-  sections: GuideSection[];
+  sections: StaticArticleSection[];
   /** Listing pages to send readers to at the end. */
   links: { to: string; label: string }[];
 }
 
-const p = (text: string): GuideBlock => ({ type: 'p', text });
-const ul = (...items: string[]): GuideBlock => ({ type: 'list', items });
-const ol = (...items: string[]): GuideBlock => ({ type: 'list', items, ordered: true });
+const p = (text: string): StaticArticleBlock => ({ type: 'p', text });
+const ul = (...items: string[]): StaticArticleBlock => ({ type: 'list', items });
+const ol = (...items: string[]): StaticArticleBlock => ({ type: 'list', items, ordered: true });
 
-export const GUIDES: Guide[] = [
+export const STATIC_ARTICLES: StaticArticle[] = [
   {
     slug: 'how-to-adopt-a-dog-in-sri-lanka',
     title: 'How to Adopt a Dog in Sri Lanka',
@@ -235,7 +235,7 @@ export const GUIDES: Guide[] = [
         heading: 'Adopting? Ask what has been done',
         blocks: [
           p('When you adopt, ask the owner or rescuer which vaccinations and deworming the pet has had, and bring any vaccination card to your first vet visit. If nothing is known, your vet can start a fresh schedule.'),
-          p('This guide is general information, not veterinary advice. Always follow your vet’s recommendations for your pet.'),
+          p('This article is general information, not veterinary advice. Always follow your vet’s recommendations for your pet.'),
         ],
       },
     ],
@@ -293,4 +293,8 @@ export const GUIDES: Guide[] = [
   },
 ];
 
-export const findGuide = (slug: string | undefined) => GUIDES.find((g) => g.slug === slug);
+export const findStaticArticle = (slug: string | undefined) => STATIC_ARTICLES.find((a) => a.slug === slug);
+
+/** All the text of a built-in article (for the reading time). */
+export const staticArticleText = (a: StaticArticle) =>
+  [a.title, a.description, ...a.sections.flatMap((s) => [s.heading, ...s.blocks.flatMap((b) => (b.type === 'p' ? [b.text] : b.items))])].join(' ');

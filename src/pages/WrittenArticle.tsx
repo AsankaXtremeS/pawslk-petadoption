@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FaChevronRight as ChevronRight } from 'react-icons/fa';
 import ArticleBody from '@/components/ArticleBody';
 import RelatedArticles from '@/components/RelatedArticles';
+import ShareButtons from '@/components/ShareButtons';
 import { useArticle } from '@/hooks/useArticles';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { articleCoverUrl, articleJsonLd, articleLangs, articlePath, articleText, getArticleMeta, readingMinutes } from '@/lib/articleCore.js';
@@ -13,8 +14,8 @@ import NotFound from './NotFound';
 const CARD = 'container mx-auto bg-white dark:bg-card rounded-3xl border border-black/[0.04] shadow-sm p-5 sm:p-8 md:p-12';
 
 /**
- * An article written at /admin/articles, in the language of its URL (/guides/x,
- * /si/guides/x, /ta/guides/x). Blog layout: a header with the cover photo beside
+ * An article written at /admin/articles, in the language of its URL (/articles/x,
+ * /si/articles/x, /ta/articles/x). Blog layout: a header with the cover photo beside
  * the title on laptops (stacked on phones), the text in a readable column, then
  * related articles. The static copy in articlePageBody (articleCore.js) matches it.
  */
@@ -48,13 +49,13 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
 
   return (
     <div className="pt-4 md:pt-2 pb-16 px-3 sm:px-4">
-      {/* Light grey page, article in a white card (same as the built-in guides) */}
+      {/* Light grey page, article in a white card (same as the built-in articles) */}
       <article className={`${CARD} ${width}`} lang={lang}>
         <nav aria-label="Breadcrumb" className="mb-6">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             <li><Link to="/" className="hover:text-foreground">{t('nav.home')}</Link></li>
             <li aria-hidden="true"><ChevronRight className="h-2.5 w-2.5" /></li>
-            <li><Link to="/guides" className="hover:text-foreground">{t('guides.title')}</Link></li>
+            <li><Link to="/articles" className="hover:text-foreground">{t('nav.articles')}</Link></li>
           </ol>
         </nav>
 
@@ -64,13 +65,15 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
             <h1 className="text-3xl md:text-4xl xl:text-[2.6rem] font-heading font-bold text-foreground leading-tight">{title}</h1>
             <p className="text-base md:text-lg text-muted-foreground leading-relaxed">{description}</p>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-              <span>{t('guides.updated', { date: published })}</span>
+              <span className="font-semibold text-foreground">{t('articles.by')}</span>
               <span aria-hidden="true">·</span>
-              <span>{t('guides.minRead', { count: readingMinutes(body) })}</span>
+              <span>{t('articles.published', { date: published })}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('articles.minRead', { count: readingMinutes(body) })}</span>
             </p>
             {otherLangs.length > 0 && (
               <p className="text-sm">
-                <span className="text-muted-foreground">{t('guides.readIn')} </span>
+                <span className="text-muted-foreground">{t('articles.readIn')} </span>
                 {otherLangs.map((l, i) => (
                   <span key={l}>
                     {i > 0 && ' · '}
@@ -82,6 +85,7 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
                 ))}
               </p>
             )}
+            <ShareButtons path={articlePath(article.slug, lang)} title={title ?? ''} className="pt-2" />
           </div>
           {cover && (
             <img
@@ -98,6 +102,12 @@ export default function WrittenArticle({ slug, lang }: { slug: string; lang: 'en
         {/* Readable line length (about 70 characters) */}
         <div className="max-w-[42rem] mx-auto mt-8 md:mt-12 pt-8 md:pt-10 border-t border-border/60">
           <ArticleBody source={body} />
+          <ShareButtons
+            path={articlePath(article.slug, lang)}
+            title={title ?? ''}
+            label={t('articles.shareThis')}
+            className="mt-10 pt-6 border-t border-border/60"
+          />
         </div>
 
         <script

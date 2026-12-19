@@ -5,7 +5,7 @@
 import { DISTRICTS, PAGE_META } from './seo';
 import { SITE_URL, absoluteUrl } from './seo-core.js';
 import { districtOf } from '../utils/districtMatch';
-import { GUIDES } from '../content/guides';
+import { STATIC_ARTICLES } from '../content/articles';
 import { languageAlternates } from './langPath';
 
 /** District names with at least one open adoption / lost-pet post. */
@@ -27,7 +27,7 @@ const districtBySlug = new Map(DISTRICTS.map((d) => [d.slug, d.name]));
 
 /** Listing pages change whenever pets are posted: they get the build date as lastmod. */
 const isListingPage = (route: string) => route === '/' || route === '/animals' || /^\/(adopt|lost-pets)(\/|$)/.test(route);
-const guideDates = new Map(GUIDES.map((g) => [`/guides/${g.slug}`, g.updated]));
+const staticArticleDates = new Map(STATIC_ARTICLES.map((a) => [`/articles/${a.slug}`, a.updated]));
 
 /**
  * Routes for the sitemap. `active` = districts with listings at build time;
@@ -49,7 +49,7 @@ export function sitemapRoutes(active: ActiveDistricts | null): string[] {
  */
 export function buildSitemap(routes: string[], buildDate: string): string {
   const entries = routes.flatMap((route) => {
-    const date = isListingPage(route) ? buildDate : guideDates.get(route);
+    const date = isListingPage(route) ? buildDate : staticArticleDates.get(route);
     const lastmod = date ? `\n    <lastmod>${date}</lastmod>` : '';
     const image = route === '/' ? `\n    <image:image>\n      <image:loc>${SITE_URL}/Hero.webp</image:loc>\n    </image:image>` : '';
     const alternates = languageAlternates(route);

@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { FaArrowRight as ArrowRight, FaChevronRight as ChevronRight } from 'react-icons/fa';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PAGE_META, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo';
-import { findGuide, type Guide, type GuideBlock } from '@/content/guides';
+import { findStaticArticle, staticArticleText, type StaticArticle, type StaticArticleBlock } from '@/content/articles';
+import { readingMinutes } from '@/lib/articleCore.js';
 import RelatedArticles from '@/components/RelatedArticles';
+import ShareButtons from '@/components/ShareButtons';
 import { splitLangPath } from '@/lib/langPath';
 import NotFound from './NotFound';
 import WrittenArticle from './WrittenArticle';
 
-function Block({ block }: { block: GuideBlock }) {
+function Block({ block }: { block: StaticArticleBlock }) {
   if (block.type === 'p') return <p>{block.text}</p>;
   const List = block.ordered ? 'ol' : 'ul';
   return (
@@ -23,33 +25,33 @@ function Block({ block }: { block: GuideBlock }) {
 }
 
 /**
- * /guides/:slug — a built-in guide (src/content/guides.ts, English only), or an
- * article written at /admin/articles, which can also be at /si/… and /ta/….
+ * /articles/:slug — a built-in article (src/content/articles.ts, English only), or
+ * an article written at /admin/articles, which can also be at /si/… and /ta/….
  */
-export default function GuideArticle() {
+export default function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
   const { pathname } = useLocation();
   const lang = splitLangPath(pathname).lang ?? 'en';
-  const guide = findGuide(slug);
-  if (guide) return lang === 'en' ? <BuiltInGuide guide={guide} /> : <NotFound />;
+  const article = findStaticArticle(slug);
+  if (article) return lang === 'en' ? <BuiltInArticle article={article} /> : <NotFound />;
   return <WrittenArticle slug={slug ?? ''} lang={lang} />;
 }
 
-function BuiltInGuide({ guide }: { guide: Guide }) {
-  const path = `/guides/${guide.slug}`;
+function BuiltInArticle({ article }: { article: StaticArticle }) {
+  const path = `/articles/${article.slug}`;
   usePageMeta(PAGE_META[path]);
   const { t, i18n } = useTranslation();
 
   const englishOnly = (i18n?.language || 'en').split('-')[0] !== 'en';
-  const updated = new Date(`${guide.updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const updated = new Date(`${article.updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   // Article structured data (the breadcrumbs come from PAGE_META via usePageMeta / the prerender)
   const articleJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: guide.title,
-    description: guide.description,
-    datePublished: guide.updated,
-    dateModified: guide.updated,
+    headline: article.title,
+    description: article.description,
+    datePublished: article.updated,
+    dateModified: article.updated,
     inLanguage: 'en',
     mainEntityOfPage: absoluteUrl(path),
     image: `${SITE_URL}/og-image.jpg`,
@@ -65,21 +67,26 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
             <li><Link to="/" className="hover:text-foreground">{t('nav.home')}</Link></li>
             <li aria-hidden="true"><ChevronRight className="h-2.5 w-2.5" /></li>
-            <li><Link to="/guides" className="hover:text-foreground">{t('guides.title')}</Link></li>
+            <li><Link to="/articles" className="hover:text-foreground">{t('nav.articles')}</Link></li>
           </ol>
         </nav>
 
-        <header className="space-y-3 mb-8">
-          <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground leading-tight">{guide.title}</h1>
-          <p className="text-base md:text-lg text-muted-foreground leading-relaxed">{guide.description}</p>
-          <p className="text-xs text-muted-foreground">
-            {t('guides.updated', { date: updated })}
-            {englishOnly && <> · {t('guides.englishOnly')}</>}
+        <header className="space-y-4 mb-8">
+          <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground leading-tight">{article.title}</h1>
+          <p className="text-base md:text-lg text-muted-foreground leading-relaxed">{article.description}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+            <span className="font-semibold text-foreground">{t('articles.by')}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('articles.updated', { date: updated })}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t('articles.minRead', { count: readingMinutes(staticArticleText(article)) })}</span>
           </p>
+          {englishOnly && <p className="text-xs text-muted-foreground">{t('articles.englishOnly')}</p>}
+          <ShareButtons path={path} title={article.title} className="pt-4 border-t border-border/60" />
         </header>
 
         <div className="space-y-8 text-[15px] md:text-base leading-relaxed text-slate-700 dark:text-foreground/90">
-          {guide.sections.map((section) => (
+          {article.sections.map((section) => (
             <section key={section.heading} className="space-y-3">
               <h2 className="text-xl md:text-2xl font-heading font-bold text-foreground">{section.heading}</h2>
               {section.blocks.map((block, i) => (
@@ -90,7 +97,7 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
         </div>
 
         <div className="mt-10 flex flex-wrap gap-3">
-          {guide.links.map((link) => (
+          {article.links.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -102,10 +109,12 @@ function BuiltInGuide({ guide }: { guide: Guide }) {
           ))}
         </div>
 
+        <ShareButtons path={path} title={article.title} label={t('articles.shareThis')} className="mt-10 pt-6 border-t border-border/60" />
+
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') }} />
       </article>
 
-      <RelatedArticles currentSlug={guide.slug} lang="en" className="container max-w-3xl mx-auto mt-12" />
+      <RelatedArticles currentSlug={article.slug} lang="en" className="container max-w-3xl mx-auto mt-12" />
     </div>
   );
 }
